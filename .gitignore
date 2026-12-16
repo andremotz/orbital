@@ -109,3 +109,6 @@ orbital_rust_kernel.dylib
 
 # Weitere lokale virtuelle Umgebungen
 venv_python312/
+
+# Working documents that are deliberately kept out of the repository
+docs/marketing.md

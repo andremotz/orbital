@@ -1,6 +1,6 @@
 # ADR-0013: Installable package with a single CLI
 
-- Status: Proposed
+- Status: Accepted (2026-12-16)
 - Date: 2026-11-22
 
 ## Context

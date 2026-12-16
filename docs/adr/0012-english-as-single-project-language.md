@@ -1,6 +1,6 @@
 # ADR-0012: English as the single project language
 
-- Status: Proposed
+- Status: Accepted (2026-12-16)
 - Date: 2026-11-22
 
 ## Context
