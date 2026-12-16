@@ -2,7 +2,7 @@
 
 Backlog as of 2026-12-16. WI-001 (CI), WI-002 (`pyproject.toml`), WI-003
 (statements that were no longer true), WI-004 (ruff), WI-013 (translate to
-English) and WI-005 (package layout) are done. Items are ordered by
+English), WI-005 (package layout) and WI-006 (single CLI) are done. Items are ordered by
 priority within each group. Sizes: **S** ≤ half a day, **M** 1–2 days,
 **L** more.
 
@@ -13,7 +13,6 @@ ID.
 | ID | Title | Size | Depends on |
 |---|---|---|---|
 | **Next — structure** | | | |
-| [WI-006](#wi-006-single-cli-remove-duplicate-entry-points) | Single CLI, remove duplicate entry points | M | – |
 | [WI-007](#wi-007-simulation-run-object) | `Simulation` run object | L | – |
 | [WI-008](#wi-008-no-silent-backend-fallback-no-prints-in-library-code) | No silent backend fallback, no prints in library code | S | – |
 | [WI-009](#wi-009-make-tools-mission-agnostic) | Make tools mission-agnostic | M | – |
@@ -26,7 +25,7 @@ ID.
 | [WI-016](#wi-016-targeting-for-artemis-ii) | Targeting for Artemis II | M | WI-007 |
 | [WI-017](#wi-017-event--and-orbit-based-milestones) | Event- and orbit-based milestones | M | WI-007 |
 | [WI-018](#wi-018-multi-parameter-targeting-and-low-lunar-orbit) | Multi-parameter targeting and low lunar orbit | L | WI-016, WI-017 |
-| [WI-019](#wi-019-cockpit-and-3d-view) | Cockpit and 3D view | L | WI-006 |
+| [WI-019](#wi-019-cockpit-and-3d-view) | Cockpit and 3D view | L | – |
 | [WI-020](#wi-020-error-budget-and-further-perturbations) | Error budget and further perturbations | L | WI-010 |
 | [WI-021](#wi-021-collision-response) | Collision response | S | WI-007 |
 | [WI-022](#wi-022-repository-hygiene) | Repository hygiene | S | – |
@@ -37,24 +36,6 @@ ID.
 ---
 
 ## Next — structure
-
-### WI-006: Single CLI, remove duplicate entry points
-
-**Why.** Four viewers (`main.py`, `main_rust_accelerated.py`,
-`main_matplotlib.py`, `main_matplotlib_rust.py`), the last two near-duplicates
-of ~450–525 lines. `test_rust_integration.py` and `test_matplotlib_rust.py`
-in the root look like tests but are demo scripts. `main.py` has a hard-coded
-zoom chain and German comments.
-
-**What.** Implement [specs/cli.md](specs/cli.md). One matplotlib viewer with
-the backend as an option. Decide whether the pygame viewer is kept (as an
-extra) or dropped. Delete the root scripts as their subcommands land.
-`rust_trail_optimizer.py`: keep only if a measurement shows it helps. Its
-"Rust" path calls no Rust, and runs the whole Python trail processing once
-per trail buffer instead of once per call.
-
-**Acceptance.** The repository root contains no `.py` files. Every command in
-the README is an `orbital …` command.
 
 ### WI-007: `Simulation` run object
 

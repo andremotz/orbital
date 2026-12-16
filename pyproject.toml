@@ -14,17 +14,18 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# matplotlib viewers, make_figures.py and make_animations.py
+# the matplotlib viewer, tools/make_figures.py and tools/make_animations.py
 # (animations additionally need ffmpeg on the PATH)
 viz = ["matplotlib>=3.5"]
-# the pygame viewers main.py and main_rust_accelerated.py
-pygame = ["pygame>=2.0"]
-# the target search in targeting.py
+# the target search (`orbital target`)
 targeting = ["scipy>=1.11"]
 # linting and formatting; pinned, so a ruff release cannot turn CI red
 lint = ["ruff==0.17.6"]
-# everything needed to run every script, the test suite and the linters
-dev = ["orbital[viz,pygame,targeting,lint]"]
+# everything needed to run every command, the test suite and the linters
+dev = ["orbital[viz,targeting,lint]"]
+
+[project.scripts]
+orbital = "orbital.cli:main"
 
 [project.urls]
 Repository = "https://github.com/andremotz/orbital"
