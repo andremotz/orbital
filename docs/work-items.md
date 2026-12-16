@@ -2,8 +2,8 @@
 
 Backlog as of 2026-12-16. WI-001 (CI), WI-002 (`pyproject.toml`), WI-003
 (statements that were no longer true), WI-004 (ruff), WI-013 (translate to
-English), WI-005 (package layout), WI-006 (single CLI) and WI-023 (docs
-site) are done. Items are ordered by
+English), WI-005 (package layout), WI-006 (single CLI), WI-023 (docs
+site) and WI-024 (web demo) are done. Items are ordered by
 priority within each group. Sizes: **S** ≤ half a day, **M** 1–2 days,
 **L** more.
 
@@ -30,7 +30,6 @@ ID.
 | [WI-020](#wi-020-error-budget-and-further-perturbations) | Error budget and further perturbations | L | WI-010 |
 | [WI-021](#wi-021-collision-response) | Collision response | S | WI-007 |
 | [WI-022](#wi-022-repository-hygiene) | Repository hygiene | S | – |
-| [WI-024](#wi-024-web-demo) | Web demo | M | – |
 | [WI-025](#wi-025-a-third-mission) | A third mission | M | WI-015, WI-009 |
 
 ---
@@ -284,21 +283,6 @@ every front end, with no non-finite states.
   settled the shapes.
 - **Move to `pytest`**: parametrised tests, markers for slow tests (the suite
   takes ~40 s, most of it full mission runs) and for tests needing the kernel.
-
-### WI-024: Web demo
-
-**Why / what.** ADR-0017. A script exports a verified mission run —
-timestamps, body positions, burn events, plus the Horizons ground-truth
-track — as downsampled JSON. A static page (no framework, no server) under
-the docs site animates it: play/pause, time scrubbing, zoom, burns marked,
-simulation and ground truth distinguishable. A visible label states that
-this is a replay of a recorded simulation run.
-
-**Acceptance.** The page loads from GitHub Pages with < 2 MB of data,
-animates Chandrayaan-2 and Artemis II, and works in a current Firefox,
-Chrome and mobile Safari. Regenerating the JSON is one documented command,
-and a test asserts the export stays in sync with the scenario (same burn
-count, same duration).
 
 ### WI-025: A third mission
 

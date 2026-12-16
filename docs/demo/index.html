@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>orbital — mission replay</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --sim: #ff9f43;
+    --truth: #58a6ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 12px 16px 24px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
+  h1 { font-size: 20px; margin: 0; }
+  #label {
+    display: inline-block;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1px 10px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  #meta { color: var(--muted); font-size: 12px; margin: 4px 0 8px; }
+  #status { color: #f85149; font-size: 13px; margin: 4px 0; min-height: 1em; }
+  #canvas {
+    display: block;
+    width: 100%;
+    height: min(62vh, 560px);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    touch-action: none;   /* pointer events do pan / pinch */
+    cursor: grab;
+  }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+  button, select {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  button:hover, select:hover { border-color: var(--muted); }
+  #play { min-width: 70px; }
+  #scrub { flex: 1 1 200px; accent-color: var(--sim); min-width: 140px; }
+  .readouts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .readout {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+  }
+  .readout .k { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+  .readout .v { font-variant-numeric: tabular-nums; font-size: 15px; }
+  .sim-c { color: var(--sim); }
+  .truth-c { color: var(--truth); }
+  #burns { margin-top: 14px; }
+  #burns h2 { font-size: 14px; margin: 0 0 6px; color: var(--muted); }
+  #burnlist { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+  #burnlist li {
+    display: flex; flex-wrap: wrap; gap: 4px 10px;
+    padding: 3px 8px; border-left: 2px solid var(--border);
+    color: var(--muted);
+  }
+  #burnlist li.past { border-left-color: var(--sim); color: var(--text); }
+  #burnlist .t { font-variant-numeric: tabular-nums; min-width: 70px; }
+  #burnlist .dv { font-variant-numeric: tabular-nums; margin-left: auto; }
+  footer { margin-top: 18px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); padding-top: 8px; }
+  footer a { color: var(--truth); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>orbital — mission replay</h1>
+    <select id="mission" aria-label="Mission">
+      <option value="chandrayaan2">Chandrayaan-2</option>
+      <option value="artemis2">Artemis II</option>
+    </select>
+    <span id="label">Replay of a recorded simulation run, not a live simulation</span>
+  </header>
+  <div id="meta"></div>
+  <div id="status"></div>
+
+  <canvas id="canvas"></canvas>
+
+  <div class="row">
+    <button id="play">Play</button>
+    <input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Mission time">
+    <select id="speed" aria-label="Playback speed">
+      <option value="0.041666667">1 h/s</option>
+      <option value="0.25" selected>6 h/s</option>
+      <option value="1">1 d/s</option>
+    </select>
+    <button id="zoomin" aria-label="Zoom in">+</button>
+    <button id="zoomout" aria-label="Zoom out">&minus;</button>
+    <button id="fit">Fit</button>
+  </div>
+
+  <div class="readouts">
+    <div class="readout"><div class="k">Elapsed</div><div class="v" id="r-time">—</div></div>
+    <div class="readout"><div class="k">Earth–spacecraft</div><div class="v" id="r-dist">—</div></div>
+    <div class="readout"><div class="k"><span class="sim-c">Sim</span> vs <span class="truth-c">truth</span> (3D)</div><div class="v" id="r-diff">—</div></div>
+    <div class="readout"><div class="k">Last burn</div><div class="v" id="r-burn">—</div></div>
+  </div>
+
+  <div id="burns">
+    <h2>Burns</h2>
+    <ul id="burnlist"></ul>
+  </div>
+
+  <footer>
+    <span class="sim-c">Orange</span>: simulated trajectory ·
+    <span class="truth-c">Blue</span>: actually flown, ground truth from JPL Horizons ·
+    <a href="https://github.com/andremotz/orbital">github.com/andremotz/orbital</a>
+  </footer>
+</main>
+
+<script>
+"use strict";
+
+/* ---------- pure helpers (no DOM; testable in node) ---------- */
+
+// Index i such that times[i] <= t < times[i+1]; -1 before, length-1 at/after end.
+function bracket(times, t) {
+  if (t < times[0]) return -1;
+  let lo = 0, hi = times.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (times[mid] <= t) lo = mid; else hi = mid - 1;
+  }
+  return lo;
+}
+
+// Linear interpolation of a [x,y,z] track; null outside the time range.
+function lerpTrack(times, track, t) {
+  const i = bracket(times, t);
+  if (i < 0 || t > times[times.length - 1] + 1e-9) return null;
+  if (i >= times.length - 1) return track[times.length - 1];
+  const f = (t - times[i]) / (times[i + 1] - times[i]);
+  const a = track[i], b = track[i + 1];
+  return [a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1]), a[2] + f * (b[2] - a[2])];
+}
+
+function dist3(a, b) {
+  const dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2];
+  return Math.sqrt(dx * dx + dy * dy + dz * dz);
+}
+
+// Square view fitting all tracks (x-y plane): km centre + px-per-km scale.
+function fitView(tracks, w, h, pad) {
+  let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
+  for (const tr of tracks) for (const p of tr) {
+    if (p[0] < xmin) xmin = p[0];
+    if (p[0] > xmax) xmax = p[0];
+    if (p[1] < ymin) ymin = p[1];
+    if (p[1] > ymax) ymax = p[1];
+  }
+  const span = Math.max(xmax - xmin, ymax - ymin, 1);
+  return {
+    cx: (xmin + xmax) / 2,
+    cy: (ymin + ymax) / 2,
+    scale: Math.min(w, h) * (1 - pad) / span
+  };
+}
+
+function fmtKm(v) {
+  return v == null ? "—" : Math.round(v).toLocaleString("en-US") + " km";
+}
+function fmtDays(t) {
+  return t.toFixed(2) + " d";
+}
+// delta_v may be null when the export has no magnitude for a burn.
+function fmtDv(dv) {
+  if (typeof dv !== "number" || !isFinite(dv)) return "Δv n/a";
+  return (dv > 0 ? "+" : "") + dv.toFixed(1) + " m/s";
+}
+
+/* ---------- DOM ---------- */
+
+const $ = id => document.getElementById(id);
+const canvas = $("canvas"), ctx = canvas.getContext("2d");
+
+const state = {
+  data: null,
+  t: 0,               // mission elapsed time, days
+  tEnd: 1,
+  playing: false,
+  view: { cx: 0, cy: 0, scale: 1e-3 },  // km centre, px per km
+  fitScale: 1e-3,
+  userView: false,    // true once the user has panned or zoomed
+  burnPos: [],        // sim [x,y,z] at each burn time
+  lastFrame: 0
+};
+const cache = {};
+let loadSeq = 0;
+
+function setStatus(msg) { $("status").textContent = msg; }
+
+async function loadMission(key) {
+  const seq = ++loadSeq;
+  try {
+    if (!cache[key]) {
+      setStatus("Loading " + key + "…");
+      const resp = await fetch("data/" + key + ".json");  // relative: works under any base path
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      cache[key] = await resp.json();
+    }
+    if (seq !== loadSeq) return;  // a newer selection won
+    setStatus("");
+    applyData(cache[key]);
+  } catch (err) {
+    if (seq === loadSeq) setStatus("Could not load mission data (" + err.message + "). Serve this page over HTTP.");
+  }
+}
+
+function applyData(d) {
+  state.data = d;
+  state.t = 0;
+  state.tEnd = d.times_days[d.times_days.length - 1];
+  state.playing = false;
+  $("play").textContent = "Play";
+  $("label").textContent = d.label;
+  $("meta").textContent = d.scenario + " · epoch " + d.epoch + " · " + d.frame +
+    " · truth: " + d.truth.source;
+  $("scrub").max = state.tEnd;
+  $("scrub").value = 0;
+  state.burnPos = d.burns.map(b => lerpTrack(d.times_days, d.spacecraft.track, b.t_days));
+  const list = $("burnlist");
+  list.textContent = "";
+  for (const b of d.burns) {
+    const li = document.createElement("li");
+    const t = document.createElement("span"); t.className = "t"; t.textContent = "T+" + fmtDays(b.t_days);
+    const n = document.createElement("span"); n.textContent = b.name;
+    const dv = document.createElement("span"); dv.className = "dv";
+    dv.textContent = fmtDv(b.delta_v);
+    li.append(t, n, dv);
+    list.appendChild(li);
+  }
+  refit();
+  draw();
+}
+
+function refit() {
+  const d = state.data;
+  if (!d) return;
+  const v = fitView([d.spacecraft.track, d.truth.track, d.moon_track], cssW(), cssH(), 0.1);
+  state.view = v;
+  state.fitScale = v.scale;
+  state.userView = false;
+  draw();
+}
+
+/* canvas sizing (devicePixelRatio aware) */
+function cssW() { return canvas.clientWidth; }
+function cssH() { return canvas.clientHeight; }
+function resizeCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(cssW() * dpr);
+  canvas.height = Math.round(cssH() * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // Keep the auto-fit across resizes / phone rotation until the user pans or zooms.
+  if (state.userView) draw(); else refit();
+}
+
+/* km (ecliptic x-y) -> CSS px; y flipped so +y is up as in the repo figures */
+function toPx(p) {
+  const v = state.view;
+  return [cssW() / 2 + (p[0] - v.cx) * v.scale, cssH() / 2 - (p[1] - v.cy) * v.scale];
+}
+
+function polyline(times, track, tMax, endPoint) {
+  ctx.beginPath();
+  let started = false;
+  for (let i = 0; i < times.length && times[i] <= tMax; i++) {
+    const [x, y] = toPx(track[i]);
+    if (started) ctx.lineTo(x, y); else { ctx.moveTo(x, y); started = true; }
+  }
+  if (started && endPoint) {
+    const [x, y] = toPx(endPoint);
+    ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+}
+
+function dot(p, r, color, label) {
+  const [x, y] = toPx(p);
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, 2 * Math.PI);
+  ctx.fillStyle = color;
+  ctx.fill();
+  if (label) {
+    ctx.fillStyle = "#8b949e";
+    ctx.font = "11px sans-serif";
+    ctx.fillText(label, x + r + 4, y + 4);
+  }
+}
+
+function draw() {
+  const d = state.data, w = cssW(), h = cssH();
+  ctx.clearRect(0, 0, w, h);
+  if (!d) return;
+  const t = state.t;
+
+  // faint full-path previews
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(139,148,158,0.18)";
+  polyline(d.times_days, d.moon_track, Infinity, null);
+  ctx.strokeStyle = "rgba(255,159,67,0.22)";
+  polyline(d.times_days, d.spacecraft.track, Infinity, null);
+
+  // truth trail (blue) up to t, interpolating its coarser grid
+  const truthNow = lerpTrack(d.truth.times_days, d.truth.track, t);
+  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = "#58a6ff";
+  polyline(d.truth.times_days, d.truth.track, t, truthNow);
+  ctx.fillStyle = "rgba(88,166,255,0.8)";   // dots mark the coarse truth samples
+  for (let i = 0; i < d.truth.times_days.length && d.truth.times_days[i] <= t; i++) {
+    const [x, y] = toPx(d.truth.track[i]);
+    ctx.fillRect(x - 1, y - 1, 2, 2);
+  }
+
+  // sim trail (orange) up to t
+  const simNow = lerpTrack(d.times_days, d.spacecraft.track, t);
+  ctx.strokeStyle = "#ff9f43";
+  polyline(d.times_days, d.spacecraft.track, t, simNow);
+
+  // burn markers on the sim trail
+  for (let i = 0; i < d.burns.length; i++) {
+    const p = state.burnPos[i];
+    if (!p) continue;
+    const [x, y] = toPx(p);
+    const past = d.burns[i].t_days <= t;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 4); ctx.lineTo(x + 4, y); ctx.lineTo(x, y + 4); ctx.lineTo(x - 4, y);
+    ctx.closePath();
+    ctx.fillStyle = past ? "#ff9f43" : "rgba(255,159,67,0.35)";
+    ctx.fill();
+  }
+
+  // bodies: Earth at origin, Moon on its track, spacecraft
+  dot([0, 0, 0], Math.max(3, d.earth_radius_km * state.view.scale), "#3fb0ff", "Earth");
+  const moon = lerpTrack(d.times_days, d.moon_track, t);
+  if (moon) dot(moon, Math.max(2, d.moon_radius_km * state.view.scale), "#c9d1d9", "Moon");
+  if (simNow) dot(simNow, 3.5, "#ff9f43");
+  if (truthNow) dot(truthNow, 2.5, "#58a6ff");
+
+  updateReadouts(simNow, truthNow);
+}
+
+function updateReadouts(simNow, truthNow) {
+  const d = state.data, t = state.t;
+  $("r-time").textContent = fmtDays(t);
+  $("r-dist").textContent = simNow ? fmtKm(dist3(simNow, [0, 0, 0])) : "—";
+  $("r-diff").textContent = (simNow && truthNow) ? fmtKm(dist3(simNow, truthNow)) : "—";
+  let last = null;
+  const items = $("burnlist").children;
+  for (let i = 0; i < d.burns.length; i++) {
+    const past = d.burns[i].t_days <= t;
+    items[i].classList.toggle("past", past);
+    if (past) last = d.burns[i];
+  }
+  $("r-burn").textContent = last
+    ? last.name + " (" + fmtDv(last.delta_v) + ")"
+    : "—";
+}
+
+/* ---------- playback ---------- */
+
+function setTime(t) {
+  state.t = Math.min(Math.max(t, 0), state.tEnd);
+  $("scrub").value = state.t;
+  draw();
+}
+
+function frame(now) {
+  if (state.playing) {
+    // rAF's timestamp can precede the performance.now() taken in togglePlay,
+    // so clamp below as well as above (no backwards step, no hiccup jumps).
+    const dt = Math.min(Math.max((now - state.lastFrame) / 1000, 0), 0.1);
+    state.lastFrame = now;
+    setTime(state.t + dt * parseFloat($("speed").value));
+    if (state.t >= state.tEnd) togglePlay(false);
+  }
+  requestAnimationFrame(frame);
+}
+
+function togglePlay(on) {
+  state.playing = on == null ? !state.playing : on;
+  if (state.playing && state.t >= state.tEnd) setTime(0);  // replay from start
+  state.lastFrame = performance.now();
+  $("play").textContent = state.playing ? "Pause" : "Play";
+}
+
+/* ---------- interaction ---------- */
+
+$("play").addEventListener("click", () => togglePlay());
+$("scrub").addEventListener("input", e => setTime(parseFloat(e.target.value)));
+$("mission").addEventListener("change", e => loadMission(e.target.value));
+
+// Spacebar toggles playback even after the scrubber or a button was used;
+// only a focused <select> keeps its native space behaviour.
+function spaceIsOurs(e) {
+  return e.code === "Space" && e.target.tagName !== "SELECT";
+}
+document.addEventListener("keydown", e => {
+  if (!spaceIsOurs(e)) return;
+  e.preventDefault();
+  if (!e.repeat) togglePlay();
+});
+// Buttons activate on space keyup; suppress that so it does not toggle twice.
+document.addEventListener("keyup", e => {
+  if (spaceIsOurs(e)) e.preventDefault();
+});
+
+function zoomAt(factor, px, py) {
+  const v = state.view;
+  const ns = Math.min(Math.max(v.scale * factor, state.fitScale * 0.2), 0.5);
+  // keep the km point under (px,py) fixed
+  v.cx += (px - cssW() / 2) * (1 / v.scale - 1 / ns);
+  v.cy -= (py - cssH() / 2) * (1 / v.scale - 1 / ns);
+  v.scale = ns;
+  state.userView = true;
+  draw();
+}
+$("zoomin").addEventListener("click", () => zoomAt(1.5, cssW() / 2, cssH() / 2));
+$("zoomout").addEventListener("click", () => zoomAt(1 / 1.5, cssW() / 2, cssH() / 2));
+$("fit").addEventListener("click", refit);
+
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  zoomAt(Math.pow(1.0015, -e.deltaY), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+
+// pointer events: one pointer pans, two pinch-zoom
+const pointers = new Map();
+let pinchDist = 0;
+canvas.addEventListener("pointerdown", e => {
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    pinchDist = Math.hypot(a[0] - b[0], a[1] - b[1]);
+  }
+});
+canvas.addEventListener("pointermove", e => {
+  if (!pointers.has(e.pointerId)) return;
+  const prev = pointers.get(e.pointerId);
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pointers.size === 1) {            // pan
+    state.view.cx -= (e.clientX - prev[0]) / state.view.scale;
+    state.view.cy += (e.clientY - prev[1]) / state.view.scale;
+    state.userView = true;
+    draw();
+  } else if (pointers.size === 2) {     // pinch
+    const [a, b] = [...pointers.values()];
+    const d2 = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinchDist > 0) {
+      const r = canvas.getBoundingClientRect();
+      zoomAt(d2 / pinchDist, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top);
+    }
+    pinchDist = d2;
+  }
+});
+function endPointer(e) { pointers.delete(e.pointerId); pinchDist = 0; }
+canvas.addEventListener("pointerup", endPointer);
+canvas.addEventListener("pointercancel", endPointer);
+
+window.addEventListener("resize", resizeCanvas);
+
+/* ---------- boot ---------- */
+resizeCanvas();
+// Browsers may restore the <select> on reload/back; load what it shows.
+loadMission($("mission").value);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -15,6 +15,10 @@ close it gets.**
 - Every number is checked in CI; what the model cannot do is labelled
   `aspirational`, not hidden.
 
+**[▶ Watch the replay demo](https://andremotz.github.io/orbital/demo/)** —
+both missions against the Horizons ground truth, in the browser. It replays
+a recorded simulation run; nothing is simulated client-side.
+
 ## Quickstart
 
 ```bash
