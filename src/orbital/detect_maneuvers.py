@@ -48,7 +48,7 @@ LAUNCH = "2019-07-22 09:35"
 MISSION_END = "2019-09-07 00:00"
 
 
-def fetch_system(probe, start_time, stop_time, step_size):
+def fetch_system(probe, start_time, stop_time, step_size, timeout=60):
     """Fetches the states of all bodies on the same grid.
 
     The celestial bodies are given relative to the solar system barycentre,
@@ -63,12 +63,17 @@ def fetch_system(probe, start_time, stop_time, step_size):
     for name, _, _ in SYSTEM_BODIES:
         print(f"  fetching {name} ...", flush=True)
         series[name] = fetch_vectors(
-            name, start_time, stop_time, step_size, center=SOLAR_SYSTEM_BARYCENTER
+            name,
+            start_time,
+            stop_time,
+            step_size,
+            center=SOLAR_SYSTEM_BARYCENTER,
+            timeout=timeout,
         )
 
     print(f"  fetching {probe} (geocentric) ...", flush=True)
     series[probe] = fetch_vectors(
-        probe, start_time, stop_time, step_size, center=GEOCENTER
+        probe, start_time, stop_time, step_size, center=GEOCENTER, timeout=timeout
     )
 
     lengths = {name: len(records) for name, records in series.items()}
@@ -140,13 +145,17 @@ def propagate(bodies, duration, time_step=60.0):
     return bodies[-1].getLatestState()
 
 
-def residual_delta_v(series, probe, index, time_step=60.0):
+def residual_delta_v(
+    series, probe, index, time_step=60.0, probe_mass=DEFAULT_PROBE_MASS
+):
     """Unexplained velocity change over an interval, in m/s."""
     start_record = series[probe][index]
     end_record = series[probe][index + 1]
 
     duration = (end_record["jd"] - start_record["jd"]) * 86400.0
-    predicted = propagate(build_system(series, probe, index), duration, time_step)
+    predicted = propagate(
+        build_system(series, probe, index, probe_mass=probe_mass), duration, time_step
+    )
 
     _, actual_velocity = probe_state_in_system(series, probe, index + 1)
     return (
@@ -156,13 +165,15 @@ def residual_delta_v(series, probe, index, time_step=60.0):
     )
 
 
-def detect(series, probe, threshold, time_step=60.0):
+def detect(series, probe, threshold, time_step=60.0, probe_mass=DEFAULT_PROBE_MASS):
     """Finds all intervals whose residual deviation exceeds the threshold."""
     residuals = []
     count = len(series[probe]) - 1
 
     for index in range(count):
-        magnitude, vector, duration = residual_delta_v(series, probe, index, time_step)
+        magnitude, vector, duration = residual_delta_v(
+            series, probe, index, time_step, probe_mass=probe_mass
+        )
         residuals.append(
             {
                 "index": index,
@@ -267,23 +278,51 @@ def main(argv=None):
     parser.add_argument("--cache", default="chandrayaan2_maneuvers")
     args = parser.parse_args(argv)
 
-    print(f"Fetching ephemerides {args.start} .. {args.stop} on grid {args.step}")
-    series = fetch_system(args.probe, args.start, args.stop, args.step)
-    print(f"  {len(series[args.probe])} sample points per body\n")
+    payload = run_detection(
+        args.probe,
+        args.start,
+        args.stop,
+        args.step,
+        threshold=args.threshold,
+        time_step=args.time_step,
+        probe_mass=args.mass,
+    )
+
+    save_cache(args.cache, payload)
+    print(f"\nResult stored in cache: {args.cache}")
+    return 0
+
+
+def run_detection(
+    probe,
+    start,
+    stop,
+    step,
+    threshold=5.0,
+    time_step=60.0,
+    probe_mass=DEFAULT_PROBE_MASS,
+    timeout=60,
+):
+    """Fetches the ephemerides and derives the burn profile from them.
+
+    Returns the payload of a manoeuvre cache. Separated from `main` so the
+    fetch command can rebuild that cache without going through argparse.
+    """
+    print(f"Fetching ephemerides {start} .. {stop} on grid {step}")
+    series = fetch_system(probe, start, stop, step, timeout=timeout)
+    print(f"  {len(series[probe])} sample points per body\n")
 
     print("Comparing ballistic computation with the real trajectory ...")
-    residuals = detect(series, args.probe, args.threshold, args.time_step)
+    residuals = detect(series, probe, threshold, time_step, probe_mass=probe_mass)
 
-    quiet = [
-        entry["delta_v"] for entry in residuals if entry["delta_v"] < args.threshold
-    ]
+    quiet = [entry["delta_v"] for entry in residuals if entry["delta_v"] < threshold]
     print(
         f"\nResidual deviation without manoeuvres: median {np.median(quiet):.4f} m/s, "
         f"maximum {max(quiet):.4f} m/s"
     )
 
-    maneuvers = summarise(residuals, args.threshold)
-    print(f"\n{len(maneuvers)} manoeuvres above {args.threshold} m/s detected:\n")
+    maneuvers = summarise(residuals, threshold)
+    print(f"\n{len(maneuvers)} manoeuvres above {threshold} m/s detected:\n")
     print(f"{'Start':<26} {'Duration':>9} {'Delta-v':>12}")
     print("-" * 50)
     for maneuver in maneuvers:
@@ -292,21 +331,16 @@ def main(argv=None):
             f"{maneuver['delta_v']:>10.1f} m/s"
         )
 
-    save_cache(
-        args.cache,
-        {
-            "probe": args.probe,
-            "start": args.start,
-            "stop": args.stop,
-            "step": args.step,
-            "threshold": args.threshold,
-            "quiet_residual_median": float(np.median(quiet)),
-            "quiet_residual_max": float(max(quiet)),
-            "maneuvers": maneuvers,
-        },
-    )
-    print(f"\nResult stored in cache: {args.cache}")
-    return 0
+    return {
+        "probe": probe,
+        "start": start,
+        "stop": stop,
+        "step": step,
+        "threshold": threshold,
+        "quiet_residual_median": float(np.median(quiet)),
+        "quiet_residual_max": float(max(quiet)),
+        "maneuvers": maneuvers,
+    }
 
 
 if __name__ == "__main__":

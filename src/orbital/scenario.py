@@ -84,6 +84,76 @@ class Milestone:
         return f"<Milestone {self.name!r} at t={self.time}s>"
 
 
+class CacheSpec:
+    """One Horizons cache file a scenario needs, and how to rebuild it.
+
+    `kind` says what shape the file has:
+    "initial_state" -- every body's state at the scenario epoch, the
+                       spacecraft geocentric and the rest barycentric.
+    "trajectory"    -- the spacecraft's flown trajectory on a fixed grid.
+    "maneuvers"     -- the burns derived from that trajectory; written by
+                       the burn detection, not by a plain retrieval.
+
+    `fields` trims a trajectory record to the given keys. The fine-grained
+    reference trajectories keep only `jd` and `location`, which is what keeps
+    them at a few hundred kilobytes.
+    """
+
+    KINDS = ("initial_state", "trajectory", "maneuvers")
+    RECORD_FIELDS = ("jd", "date", "location", "velocity")
+
+    def __init__(self, name, kind, step=None, fields=None, threshold=None, note=None):
+        self.name = name
+        self.kind = kind
+        self.step = step
+        self.fields = tuple(fields) if fields else None
+        self.threshold = threshold
+        self.note = note
+
+    def __repr__(self):
+        return f"<CacheSpec {self.name!r} ({self.kind})>"
+
+
+class Reference:
+    """Where a mission's ground truth comes from.
+
+    Without this block the tools would have to guess: which body is the
+    spacecraft, which Horizons object it is, over what span the reference
+    exists, and which cache files belong to the mission. Every one of those
+    was hard-coded per mission before (WI-009).
+    """
+
+    def __init__(
+        self,
+        spacecraft,
+        horizons_id,
+        start,
+        stop,
+        caches,
+        center=None,
+        source=None,
+    ):
+        self.spacecraft = spacecraft
+        self.horizons_id = horizons_id
+        self.start = start
+        self.stop = stop
+        self.caches = list(caches)
+        # Horizons centre for the spacecraft. Geocentric by default: that is
+        # the frame its orbit solution was determined in (ADR-0007).
+        self.center = center or "500@399"
+        self.source = source
+
+    def cache(self, kind):
+        """The first cache of this kind, or None."""
+        for spec in self.caches:
+            if spec.kind == kind:
+                return spec
+        return None
+
+    def __repr__(self):
+        return f"<Reference {self.spacecraft!r} ({self.horizons_id})>"
+
+
 class Scenario:
     """A complete mission scenario."""
 
@@ -97,6 +167,7 @@ class Scenario:
         time_step=60.0,
         source=None,
         limitations=(),
+        reference=None,
     ):
         self.name = name
         self.bodies = bodies
@@ -108,6 +179,9 @@ class Scenario:
         # Known limitations of the model -- they belong to the scenario, so
         # that a missed milestone can be put into context.
         self.limitations = list(limitations)
+        # Ground-truth provenance; None when the mission has no reference
+        # data (a synthetic test scenario, say).
+        self.reference = reference
 
     def body(self, name):
         """Returns the body with this name."""
@@ -350,6 +424,73 @@ def _build_milestones(raw_milestones, known_names):
     return milestones
 
 
+def _build_reference(raw, known_names, scenario_name):
+    """Reads and validates the `reference` block."""
+    if raw is None:
+        return None
+
+    context = f"Scenario {scenario_name!r}: 'reference'"
+    for key in ("spacecraft", "horizons_id", "start", "stop", "caches"):
+        _require(raw, key, context)
+
+    spacecraft = raw["spacecraft"]
+    if spacecraft not in known_names:
+        raise ScenarioError(
+            f"{context}.spacecraft refers to unknown body {spacecraft!r}"
+        )
+
+    raw_caches = raw["caches"]
+    if not isinstance(raw_caches, list) or not raw_caches:
+        raise ScenarioError(f"{context}.caches must be a non-empty list")
+
+    caches = []
+    seen = set()
+    for index, entry in enumerate(raw_caches):
+        where = f"{context}.caches[{index}]"
+        name = _require(entry, "name", where)
+        kind = _require(entry, "kind", where)
+        if kind not in CacheSpec.KINDS:
+            raise ScenarioError(
+                f"{where}: 'kind' must be one of {CacheSpec.KINDS}, is {kind!r}"
+            )
+        if name in seen:
+            raise ScenarioError(f"{where}: cache {name!r} is listed twice")
+        seen.add(name)
+
+        if kind != "initial_state" and "step" not in entry:
+            raise ScenarioError(f"{where}: a {kind!r} cache needs a 'step'")
+
+        fields = entry.get("fields")
+        if fields is not None:
+            unknown = [key for key in fields if key not in CacheSpec.RECORD_FIELDS]
+            if unknown:
+                raise ScenarioError(
+                    f"{where}: unknown record fields {unknown}; allowed are "
+                    f"{list(CacheSpec.RECORD_FIELDS)}"
+                )
+
+        caches.append(
+            CacheSpec(
+                name=name,
+                kind=kind,
+                step=entry.get("step"),
+                fields=fields,
+                threshold=(float(entry["threshold"]) if "threshold" in entry else None),
+                note=entry.get("note"),
+            )
+        )
+
+    return Reference(
+        spacecraft=spacecraft,
+        horizons_id=str(raw["horizons_id"]),
+        start=raw["start"],
+        stop=raw["stop"],
+        caches=caches,
+        center=raw.get("center"),
+        source=raw.get("source"),
+    )
+
+
 def load_scenario(path, history_length=None):
     """Loads a scenario from a JSON file."""
     with open(path, encoding="utf-8") as handle:
@@ -367,9 +508,9 @@ def load_scenario(path, history_length=None):
         history_length = DEFAULT_HISTORY_LENGTH
 
     bodies = _build_bodies(raw_bodies, raw.get("maneuvers", []), history_length)
-    milestones = _build_milestones(
-        raw.get("milestones", []), {body.name for body in bodies}
-    )
+    known_names = {body.name for body in bodies}
+    milestones = _build_milestones(raw.get("milestones", []), known_names)
+    reference = _build_reference(raw.get("reference"), known_names, name)
 
     return Scenario(
         name=name,
@@ -380,6 +521,7 @@ def load_scenario(path, history_length=None):
         time_step=float(raw.get("time_step", 60.0)),
         source=raw.get("source"),
         limitations=raw.get("limitations", []),
+        reference=reference,
     )
 
 

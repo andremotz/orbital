@@ -1,7 +1,7 @@
 """The `orbital` command line.
 
 Implements the user-facing subset of docs/specs/cli.md: `list`, `run`,
-`verify`, `target`, `detect-burns` and `bench`. Figure and animation
+`verify`, `target`, `detect-burns`, `fetch` and `bench`. Figure and animation
 regeneration are repository tools (tools/), not package commands, because
 they write into the repository's docs/ tree.
 
@@ -66,6 +66,24 @@ def _cmd_detect_burns(args):
     return main(args.args)
 
 
+def _cmd_fetch(args):
+    from orbital.fetch import fetch_scenario
+    from orbital.scenario import load_named_scenario
+
+    scenario = load_named_scenario(args.scenario)
+    print(f"Horizons caches for {scenario.name}:")
+    fetch_scenario(
+        scenario,
+        only=args.only,
+        kinds=args.kind,
+        output_dir=args.output_dir,
+        refresh=args.refresh,
+        compare=args.compare,
+        timeout=args.timeout,
+    )
+    return 0
+
+
 def _cmd_bench(args):
     from orbital.bench import run_benchmark
 
@@ -116,6 +134,36 @@ def build_parser():
     )
     p.set_defaults(func=_cmd_detect_burns)
 
+    p = sub.add_parser("fetch", help="rebuild a scenario's Horizons caches (online)")
+    p.add_argument("scenario")
+    p.add_argument(
+        "--only",
+        action="append",
+        metavar="CACHE",
+        help="restrict to this cache name; repeatable",
+    )
+    p.add_argument(
+        "--kind",
+        action="append",
+        choices=("initial_state", "trajectory", "maneuvers"),
+        help="restrict to this kind of cache; repeatable",
+    )
+    p.add_argument(
+        "--output-dir",
+        metavar="DIR",
+        help="write elsewhere than the package cache, to compare before replacing",
+    )
+    p.add_argument(
+        "--refresh", action="store_true", help="replace files that already exist"
+    )
+    p.add_argument(
+        "--compare",
+        action="store_true",
+        help="fetch and report the difference from the existing cache, write nothing",
+    )
+    p.add_argument("--timeout", type=float, default=120.0, help="per request, seconds")
+    p.set_defaults(func=_cmd_fetch)
+
     p = sub.add_parser("bench", help="Python versus Rust timing")
     p.add_argument("scenario", nargs="?", default="chandrayaan2")
     p.add_argument("--steps", type=int, default=20000)
@@ -134,11 +182,17 @@ def main(argv=None):
         print(f"Missing dependency: {error}", file=sys.stderr)
         return 3
     except Exception as error:
+        from orbital.horizons import HorizonsError
         from orbital.scenario import ScenarioError
 
         if isinstance(error, ScenarioError):
             print(str(error), file=sys.stderr)
             return 2
+        if isinstance(error, HorizonsError):
+            # A retrieval that failed, not a programming error -- a traceback
+            # would tell the user nothing they can act on.
+            print(str(error), file=sys.stderr)
+            return 1
         raise
 
 

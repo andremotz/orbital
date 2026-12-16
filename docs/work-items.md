@@ -3,7 +3,8 @@
 Backlog as of 2026-12-16. WI-001 (CI), WI-002 (`pyproject.toml`), WI-003
 (statements that were no longer true), WI-004 (ruff), WI-013 (translate to
 English), WI-005 (package layout), WI-006 (single CLI), WI-023 (docs
-site) and WI-024 (web demo) are done. Items are ordered by
+site), WI-024 (web demo) and WI-015 (fetch command and cache provenance)
+are done. Items are ordered by
 priority within each group. Sizes: **S** ≤ half a day, **M** 1–2 days,
 **L** more.
 
@@ -21,7 +22,6 @@ ID.
 | [WI-011](#wi-011-honour-burn-durations-exactly) | Honour burn durations exactly | M | – |
 | [WI-012](#wi-012-make-mission-runs-fast) | Make mission runs fast | M | WI-007 |
 | [WI-014](#wi-014-scenario-schema-and-format-version) | Scenario schema and format version | S | – |
-| [WI-015](#wi-015-horizons-fetch-command-and-cache-provenance) | Horizons fetch command and cache provenance | S | – |
 | **Later — physics and features** | | | |
 | [WI-016](#wi-016-targeting-for-artemis-ii) | Targeting for Artemis II | M | WI-007 |
 | [WI-017](#wi-017-event--and-orbit-based-milestones) | Event- and orbit-based milestones | M | WI-007 |
@@ -30,7 +30,7 @@ ID.
 | [WI-020](#wi-020-error-budget-and-further-perturbations) | Error budget and further perturbations | L | WI-010 |
 | [WI-021](#wi-021-collision-response) | Collision response | S | WI-007 |
 | [WI-022](#wi-022-repository-hygiene) | Repository hygiene | S | – |
-| [WI-025](#wi-025-a-third-mission) | A third mission | M | WI-015, WI-009 |
+| [WI-025](#wi-025-a-third-mission) | A third mission | M | WI-009 |
 
 ---
 
@@ -154,22 +154,6 @@ orbiting it has no `mu`. Parse `epoch` into a real time value.
 **Acceptance.** A scenario with an unknown key outside `meta` is rejected with
 the key's path. Both shipped scenarios validate.
 
-### WI-015: Horizons fetch command and cache provenance
-
-**Why.** The cache is committed, but the code path that produced it is gone:
-`orbital/horizons.py` mentions `refresh_cache` and `python -m data.horizons`,
-neither of which exists. Cache files record `source` and `step` but not the
-query, the fetch date, or the Horizons solution id — so a cache cannot be
-reproduced or checked for staleness.
-
-**What.** A `fetch` command that rebuilds every cache file a scenario needs.
-Store query parameters, retrieval timestamp and the response's solution/
-ephemeris header in each file. Add a timeout and a clear error for network
-failures.
-
-**Acceptance.** Deleting `src/orbital/horizons_cache/` and running the fetch command
-restores files that make the test suite pass.
-
 ---
 
 ## Later — physics and features
@@ -286,8 +270,8 @@ every front end, with no non-finite states.
 
 ### WI-025: A third mission
 
-**Why / what.** Every new mission is currently blocked on hand-built caches
-(WI-015) and mission-specific code (WI-009). Once those are done, add one
+**Why / what.** Every new mission is currently blocked on mission-specific
+code (WI-009). Once that is done, add one
 more mission as scenario + caches only. Candidate check order: a mission
 whose trajectory exists in Horizons as a spacecraft ephemeris covering the
 phase of interest (query the Horizons lookup API first — do not assume; the

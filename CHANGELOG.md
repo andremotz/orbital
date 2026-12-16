@@ -6,6 +6,15 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `fetch` subcommand: rebuilds the Horizons caches a scenario declares in its
+  new `reference` block, and records the query parameters, the retrieval time
+  and the response header — including the trajectory-solution identifier — in
+  every file it writes (ADR-0018, WI-015). `--compare` re-fetches and reports
+  the difference from the committed cache instead of replacing it; for both
+  existing missions the difference is zero.
+
 ## [0.1.0] — 2026-12-16
 
 First tagged release. Everything before this lived on master without

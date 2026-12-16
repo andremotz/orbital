@@ -61,6 +61,7 @@ nav:
       - "ADR-0015: Adaptive step-size integration": adr/0015-adaptive-step-size-integration.md
       - "ADR-0016: Docs site with MkDocs on GitHub Pages": adr/0016-docs-site-with-mkdocs-on-github-pages.md
       - "ADR-0017: Web demo replays exported simulation runs": adr/0017-web-demo-replays-exported-runs.md
+      - "ADR-0018: Scenarios declare their reference data": adr/0018-scenarios-declare-their-reference-data.md
   - Specs:
       - Overview: specs/README.md
       - "The orbital command line": specs/cli.md
