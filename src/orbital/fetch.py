@@ -43,13 +43,16 @@ CENTER_NAMES = {
 def _horizons_id(scenario, body_name):
     """The Horizons identifier of a scenario body."""
     reference = scenario.reference
-    if reference is not None and body_name == reference.spacecraft:
-        return reference.horizons_id
+    if reference is not None:
+        if body_name == reference.spacecraft:
+            return reference.horizons_id
+        if body_name in reference.body_ids:
+            return reference.body_ids[body_name]
     if body_name in BODY_IDS:
         return BODY_IDS[body_name]
     raise HorizonsError(
-        f"No Horizons identifier known for body {body_name!r}. Add it to "
-        f"BODY_IDS, or name it as the scenario's reference spacecraft."
+        f"No Horizons identifier for body {body_name!r}. Give one in the "
+        f"scenario's reference.body_ids."
     )
 
 
@@ -157,23 +160,13 @@ def fetch_maneuvers(scenario, spec, timeout=60):
 
     reference = scenario.reference
     payload = run_detection(
-        _horizons_id(scenario, reference.spacecraft),
+        scenario,
         reference.start,
         reference.stop,
         spec.step,
         threshold=spec.threshold if spec.threshold is not None else 5.0,
-        probe_mass=scenario.body(reference.spacecraft).mass,
         timeout=timeout,
     )
-    payload["probe"] = reference.spacecraft
-    payload["horizons_id"] = reference.horizons_id
-    payload["provenance"] = {
-        "fetched_at": retrieved_at(),
-        "derived_from": (
-            "burn detection against the flown trajectory, see ADR-0008; the "
-            "queries are the ones listed above as start/stop/step"
-        ),
-    }
     return payload
 
 

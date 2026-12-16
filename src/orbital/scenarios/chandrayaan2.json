@@ -236,7 +236,15 @@
       "measured_delta_v": 148.678,
       "target_apoapsis": 479872623.0,
       "target_reference": "Earth",
-      "target_source": "From a target search for the closest lunar approach, not measured from the flown trajectory -- see targeting.py"
+      "target_source": "From a target search for the closest lunar approach, not measured from the flown trajectory -- see targeting.py",
+      "search": {
+        "lower": 380000000.0,
+        "upper": 600000000.0,
+        "until": 2900000.0,
+        "approach_to": "Moon",
+        "hill_radius": 61524000.0,
+        "note": "Bounds for the TLI target search: the apogee is varied until the lunar approach is smallest. The Hill radius is printed as a yardstick -- beyond it the Moon no longer dominates."
+      }
     },
     {
       "body": "Chandrayaan-2",

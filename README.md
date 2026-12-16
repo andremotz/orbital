@@ -176,7 +176,7 @@ orbital list                             # the bundled scenarios
 orbital verify chandrayaan2              # mission verification report (no argument: all)
 orbital run chandrayaan2                 # matplotlib viewer (--backend auto|python|rust)
 orbital target chandrayaan2              # search the TLI target (needs scipy; --apply writes it)
-orbital detect-burns                     # derive Chandrayaan-2's burns from Horizons (online)
+orbital detect-burns chandrayaan2        # derive a mission's burns from Horizons (online)
 orbital fetch chandrayaan2 --compare     # re-fetch the Horizons caches and report the difference (online)
 orbital bench                            # Python-vs-Rust timing
 ./build_rust_kernel.sh                   # optional: (re)build the Rust kernel and verify the import

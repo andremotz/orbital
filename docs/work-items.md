@@ -3,8 +3,8 @@
 Backlog as of 2026-12-16. WI-001 (CI), WI-002 (`pyproject.toml`), WI-003
 (statements that were no longer true), WI-004 (ruff), WI-013 (translate to
 English), WI-005 (package layout), WI-006 (single CLI), WI-023 (docs
-site), WI-024 (web demo) and WI-015 (fetch command and cache provenance)
-are done. Items are ordered by
+site), WI-024 (web demo), WI-015 (fetch command and cache provenance) and
+WI-009 (mission-agnostic tools) are done. Items are ordered by
 priority within each group. Sizes: **S** ≤ half a day, **M** 1–2 days,
 **L** more.
 
@@ -17,8 +17,7 @@ ID.
 | **Next — structure** | | | |
 | [WI-007](#wi-007-simulation-run-object) | `Simulation` run object | L | – |
 | [WI-008](#wi-008-no-silent-backend-fallback-no-prints-in-library-code) | No silent backend fallback, no prints in library code | S | – |
-| [WI-009](#wi-009-make-tools-mission-agnostic) | Make tools mission-agnostic | M | – |
-| [WI-010](#wi-010-pin-the-readmes-numbers-with-tests) | Pin the README's numbers with tests | M | WI-009 |
+| [WI-010](#wi-010-pin-the-readmes-numbers-with-tests) | Pin the README's numbers with tests | M | – |
 | [WI-011](#wi-011-honour-burn-durations-exactly) | Honour burn durations exactly | M | – |
 | [WI-012](#wi-012-make-mission-runs-fast) | Make mission runs fast | M | WI-007 |
 | [WI-014](#wi-014-scenario-schema-and-format-version) | Scenario schema and format version | S | – |
@@ -30,7 +29,7 @@ ID.
 | [WI-020](#wi-020-error-budget-and-further-perturbations) | Error budget and further perturbations | L | WI-010 |
 | [WI-021](#wi-021-collision-response) | Collision response | S | WI-007 |
 | [WI-022](#wi-022-repository-hygiene) | Repository hygiene | S | – |
-| [WI-025](#wi-025-a-third-mission) | A third mission | M | WI-009 |
+| [WI-025](#wi-025-a-third-mission) | A third mission | M | – |
 
 ---
 
@@ -64,22 +63,6 @@ is active.
 
 **Acceptance.** Test: a kernel call that raises makes the step raise. Test
 output is free of backend banners.
-
-### WI-009: Make tools mission-agnostic
-
-**Why.** Adding a third mission currently needs code changes:
-`verification.py` assumes a geocentric reference in `<scenario>_truth` and
-tracks "the first body with manoeuvres"; `detect_maneuvers.py` hard-codes launch date, mission end, probe
-mass and system bodies; `targeting.py` defaults to manoeuvre index 4 and
-lunar bounds, and picks "the first body with manoeuvres" as the probe;
-`BODY_IDS` in `data/horizons.py` is a fixed table.
-
-**What.** Move these into the scenario: a `spacecraft` key, a `reference`
-block (Horizons id, centre, time span, cache names), and per-manoeuvre search
-bounds. Tools read them from there.
-
-**Acceptance.** Adding a mission requires a scenario file and cache files
-only. (`verification.py artemis2` already prints a tracking section.)
 
 ### WI-010: Pin the README's numbers with tests
 
@@ -270,8 +253,7 @@ every front end, with no non-finite states.
 
 ### WI-025: A third mission
 
-**Why / what.** Every new mission is currently blocked on mission-specific
-code (WI-009). Once that is done, add one
+**Why / what.** Add one
 more mission as scenario + caches only. Candidate check order: a mission
 whose trajectory exists in Horizons as a spacecraft ephemeris covering the
 phase of interest (query the Horizons lookup API first — do not assume; the

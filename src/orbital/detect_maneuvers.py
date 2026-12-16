@@ -10,7 +10,12 @@ This is more robust than adopting burn times from press releases: the
 manoeuvres are recovered from the very trajectory the model is later
 verified against.
 
-Usage:  python detect_maneuvers.py [--step 30m] [--threshold 5]
+Usage:  <prog> detect-burns <scenario> [--step 30m] [--threshold 5]
+
+The mission comes from the scenario: which body is the spacecraft, which
+Horizons object it is, over what span the reference exists, which bodies are
+modelled and how heavy the spacecraft is. Nothing here is specific to one
+mission.
 """
 
 import argparse
@@ -18,37 +23,86 @@ import sys
 
 import numpy as np
 
-from orbital.constants import CONST_GRAVITY, GM_EARTH, GM_MOON, GM_SUN
 from orbital.horizons import (
-    GEOCENTER,
+    BODY_IDS,
     SOLAR_SYSTEM_BARYCENTER,
-    fetch_vectors,
+    HorizonsError,
+    fetch_ephemeris,
+    retrieved_at,
     save_cache,
 )
 from orbital.models.massive_object import MassiveObject
-from orbital.models.oblateness import Oblateness
 from orbital.models.state import State
 from orbital.physics.integrator import step as integrate
-
-# Gravitational parameters and radii of the accompanying bodies. GM instead
-# of mass -- in this computation the difference is decisive, see constants.
-SYSTEM_BODIES = [
-    ("Sun", GM_SUN, 6.96342e8),
-    ("Earth", GM_EARTH, 6.371e6),
-    ("Moon", GM_MOON, 1.737e6),
-]
-
-# Only the Earth is treated as oblate: in the near-Earth part of the mission
-# its oblateness is the strongest perturbation of all.
-OBLATE_BODIES = {"Earth": Oblateness.earth}
-DEFAULT_PROBE_MASS = 3850.0
-PROBE_RADIUS = 10.0
-
-LAUNCH = "2019-07-22 09:35"
-MISSION_END = "2019-09-07 00:00"
+from orbital.scenario import load_named_scenario
 
 
-def fetch_system(probe, start_time, stop_time, step_size, timeout=60):
+class MissionSystem:
+    """Which bodies a detection run propagates, and how to fetch them.
+
+    Built from a scenario, so the gravitational parameters, radii, oblateness
+    and the spacecraft's mass are the same ones the mission is later flown
+    with -- a detection against a different model than the verification would
+    attribute model error to the engine.
+    """
+
+    def __init__(
+        self, probe, probe_id, probe_mass, probe_radius, bodies, center, center_body
+    ):
+        self.probe = probe
+        self.probe_id = probe_id
+        self.probe_mass = probe_mass
+        self.probe_radius = probe_radius
+        # Each entry: (name, horizons_id, mu, mass, radius, oblateness)
+        self.bodies = list(bodies)
+        self.center = center
+        # The body the spacecraft's states are given relative to; its state
+        # is what lifts them into the frame the bodies are integrated in.
+        self.center_body = center_body
+
+    @classmethod
+    def from_scenario(cls, scenario):
+        reference = scenario.reference
+        if reference is None:
+            raise HorizonsError(
+                f"Scenario {scenario.name!r} has no 'reference' block, so "
+                f"there is nothing to detect burns from."
+            )
+
+        probe = scenario.spacecraft()
+        bodies = []
+        for body in scenario.bodies:
+            if body is probe or not body.is_heavy:
+                continue
+            horizons_id = reference.body_ids.get(body.name, BODY_IDS.get(body.name))
+            if horizons_id is None:
+                raise HorizonsError(
+                    f"No Horizons identifier for body {body.name!r}. Give one "
+                    f"in the scenario's reference.body_ids."
+                )
+            bodies.append(
+                (
+                    body.name,
+                    horizons_id,
+                    body.mu,
+                    body.mass,
+                    body.radius,
+                    body.oblateness,
+                )
+            )
+
+        return cls(
+            probe=probe.name,
+            probe_id=reference.horizons_id,
+            probe_mass=probe.mass,
+            probe_radius=probe.radius,
+            bodies=bodies,
+            center=reference.center,
+            center_body=reference.tracking_center,
+        )
+
+
+def fetch_system(system, start_time, stop_time, step_size, timeout=60):
     """Fetches the states of all bodies on the same grid.
 
     The celestial bodies are given relative to the solar system barycentre,
@@ -58,66 +112,71 @@ def fetch_system(probe, start_time, stop_time, step_size, timeout=60):
     DE441. For Chandrayaan-2 the two paths differ by a constant 116 km --
     enough to render a perigee passage useless. The geocentric figure is the
     reliable one, because the orbit solution was determined in that frame.
+
+    Returns the series per body and, alongside them, the queries that
+    produced them, so the resulting cache can record its provenance like
+    every other one (ADR-0018).
     """
+    requests = [
+        (name, horizons_id, SOLAR_SYSTEM_BARYCENTER)
+        for name, horizons_id, *_ in system.bodies
+    ]
+    requests.append((system.probe, system.probe_id, system.center))
+
     series = {}
-    for name, _, _ in SYSTEM_BODIES:
-        print(f"  fetching {name} ...", flush=True)
-        series[name] = fetch_vectors(
-            name,
+    queries = []
+    for name, horizons_id, center in requests:
+        print(f"  fetching {name} (centre {center}) ...", flush=True)
+        records, metadata, parameters = fetch_ephemeris(
+            horizons_id,
             start_time,
             stop_time,
             step_size,
-            center=SOLAR_SYSTEM_BARYCENTER,
+            center=center,
             timeout=timeout,
         )
-
-    print(f"  fetching {probe} (geocentric) ...", flush=True)
-    series[probe] = fetch_vectors(
-        probe, start_time, stop_time, step_size, center=GEOCENTER, timeout=timeout
-    )
+        series[name] = records
+        queries.append({"body": name, "parameters": parameters, "response": metadata})
 
     lengths = {name: len(records) for name, records in series.items()}
     if len(set(lengths.values())) != 1:
         raise SystemExit(f"Unequal record counts per body: {lengths}")
 
-    return series
+    return series, queries
 
 
-def build_system(
-    series, probe, index, use_oblateness=True, probe_mass=DEFAULT_PROBE_MASS
-):
+def build_system(system, series, index, use_oblateness=True):
     """Builds the bodies from the real states at sample point `index`."""
     bodies = []
-    for name, mu, radius in SYSTEM_BODIES:
+    for name, _, mu, mass, radius, oblateness in system.bodies:
         record = series[name][index]
-        factory = OBLATE_BODIES.get(name) if use_oblateness else None
         bodies.append(
             MassiveObject(
                 State(np.array(record["velocity"]), np.array(record["location"])),
-                mu / CONST_GRAVITY,
+                mass,
                 radius,
                 (255, 255, 255),
                 name,
                 True,
                 [],
-                oblateness=factory() if factory else None,
+                oblateness=oblateness if use_oblateness else None,
                 mu=mu,
             )
         )
 
-    # Lift the geocentric probe state onto the same frame as the bodies
-    earth = series["Earth"][index]
-    record = series[probe][index]
+    # Lift the probe state from its own centre onto the frame of the bodies
+    center = series[system.center_body][index]
+    record = series[system.probe][index]
     bodies.append(
         MassiveObject(
             State(
-                np.array(record["velocity"]) + np.array(earth["velocity"]),
-                np.array(record["location"]) + np.array(earth["location"]),
+                np.array(record["velocity"]) + np.array(center["velocity"]),
+                np.array(record["location"]) + np.array(center["location"]),
             ),
-            probe_mass,
-            PROBE_RADIUS,
+            system.probe_mass,
+            system.probe_radius,
             (255, 128, 0),
-            probe,
+            system.probe,
             False,
             [],
         )
@@ -125,13 +184,13 @@ def build_system(
     return bodies
 
 
-def probe_state_in_system(series, probe, index):
+def probe_state_in_system(system, series, index):
     """Real probe state in the simulation's frame of reference."""
-    earth = series["Earth"][index]
-    record = series[probe][index]
+    center = series[system.center_body][index]
+    record = series[system.probe][index]
     return (
-        np.array(record["location"]) + np.array(earth["location"]),
-        np.array(record["velocity"]) + np.array(earth["velocity"]),
+        np.array(record["location"]) + np.array(center["location"]),
+        np.array(record["velocity"]) + np.array(center["velocity"]),
     )
 
 
@@ -145,19 +204,15 @@ def propagate(bodies, duration, time_step=60.0):
     return bodies[-1].getLatestState()
 
 
-def residual_delta_v(
-    series, probe, index, time_step=60.0, probe_mass=DEFAULT_PROBE_MASS
-):
+def residual_delta_v(system, series, index, time_step=60.0):
     """Unexplained velocity change over an interval, in m/s."""
-    start_record = series[probe][index]
-    end_record = series[probe][index + 1]
+    start_record = series[system.probe][index]
+    end_record = series[system.probe][index + 1]
 
     duration = (end_record["jd"] - start_record["jd"]) * 86400.0
-    predicted = propagate(
-        build_system(series, probe, index, probe_mass=probe_mass), duration, time_step
-    )
+    predicted = propagate(build_system(system, series, index), duration, time_step)
 
-    _, actual_velocity = probe_state_in_system(series, probe, index + 1)
+    _, actual_velocity = probe_state_in_system(system, series, index + 1)
     return (
         float(np.linalg.norm(actual_velocity - predicted.vec_velocity)),
         actual_velocity - predicted.vec_velocity,
@@ -165,15 +220,14 @@ def residual_delta_v(
     )
 
 
-def detect(series, probe, threshold, time_step=60.0, probe_mass=DEFAULT_PROBE_MASS):
+def detect(system, series, threshold, time_step=60.0):
     """Finds all intervals whose residual deviation exceeds the threshold."""
     residuals = []
+    probe = system.probe
     count = len(series[probe]) - 1
 
     for index in range(count):
-        magnitude, vector, duration = residual_delta_v(
-            series, probe, index, time_step, probe_mass=probe_mass
-        )
+        magnitude, vector, duration = residual_delta_v(system, series, index, time_step)
         residuals.append(
             {
                 "index": index,
@@ -253,15 +307,15 @@ def summarise(residuals, threshold, coherence=0.5):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--probe", default="Chandrayaan-2")
-    parser.add_argument("--start", default=LAUNCH)
-    parser.add_argument("--stop", default=MISSION_END)
-    parser.add_argument("--step", default="30m", help="Sampling step of the ephemeris")
+    parser.add_argument("scenario", help="Scenario key, e.g. chandrayaan2")
+    parser.add_argument(
+        "--step", help="Sampling step of the ephemeris (default: from the scenario)"
+    )
     parser.add_argument(
         "--threshold",
         type=float,
-        default=5.0,
-        help="Delta-v threshold in m/s above which a burn counts",
+        help="Delta-v threshold in m/s above which a burn counts "
+        "(default: from the scenario)",
     )
     parser.add_argument(
         "--time-step",
@@ -269,51 +323,65 @@ def main(argv=None):
         default=60.0,
         help="Integration step size in seconds",
     )
-    parser.add_argument(
-        "--mass",
-        type=float,
-        default=DEFAULT_PROBE_MASS,
-        help="Mass of the spacecraft in kg",
-    )
-    parser.add_argument("--cache", default="chandrayaan2_maneuvers")
+    parser.add_argument("--start", help="default: from the scenario")
+    parser.add_argument("--stop", help="default: from the scenario")
+    parser.add_argument("--cache", help="default: the scenario's manoeuvre cache")
     args = parser.parse_args(argv)
 
+    scenario = load_named_scenario(args.scenario)
+    reference = scenario.reference
+    if reference is None:
+        print(
+            f"Scenario {args.scenario!r} has no 'reference' block "
+            f"(docs/specs/scenario-format.md).",
+            file=sys.stderr,
+        )
+        return 2
+
+    spec = reference.cache("maneuvers")
+    step = args.step or (spec.step if spec else None)
+    threshold = args.threshold
+    if threshold is None:
+        threshold = spec.threshold if spec and spec.threshold is not None else 5.0
+    cache = args.cache or (spec.name if spec else f"{args.scenario}_maneuvers")
+    if step is None:
+        print(
+            f"Scenario {args.scenario!r} declares no manoeuvre cache; give "
+            f"--step explicitly.",
+            file=sys.stderr,
+        )
+        return 2
+
     payload = run_detection(
-        args.probe,
-        args.start,
-        args.stop,
-        args.step,
-        threshold=args.threshold,
+        scenario,
+        start=args.start or reference.start,
+        stop=args.stop or reference.stop,
+        step=step,
+        threshold=threshold,
         time_step=args.time_step,
-        probe_mass=args.mass,
     )
 
-    save_cache(args.cache, payload)
-    print(f"\nResult stored in cache: {args.cache}")
+    save_cache(cache, payload)
+    print(f"\nResult stored in cache: {cache}")
     return 0
 
 
 def run_detection(
-    probe,
-    start,
-    stop,
-    step,
-    threshold=5.0,
-    time_step=60.0,
-    probe_mass=DEFAULT_PROBE_MASS,
-    timeout=60,
+    scenario, start, stop, step, threshold=5.0, time_step=60.0, timeout=60
 ):
     """Fetches the ephemerides and derives the burn profile from them.
 
     Returns the payload of a manoeuvre cache. Separated from `main` so the
     fetch command can rebuild that cache without going through argparse.
     """
+    system = MissionSystem.from_scenario(scenario)
+
     print(f"Fetching ephemerides {start} .. {stop} on grid {step}")
-    series = fetch_system(probe, start, stop, step, timeout=timeout)
-    print(f"  {len(series[probe])} sample points per body\n")
+    series, queries = fetch_system(system, start, stop, step, timeout=timeout)
+    print(f"  {len(series[system.probe])} sample points per body\n")
 
     print("Comparing ballistic computation with the real trajectory ...")
-    residuals = detect(series, probe, threshold, time_step, probe_mass=probe_mass)
+    residuals = detect(system, series, threshold, time_step)
 
     quiet = [entry["delta_v"] for entry in residuals if entry["delta_v"] < threshold]
     print(
@@ -332,11 +400,21 @@ def run_detection(
         )
 
     return {
-        "probe": probe,
+        "probe": system.probe,
+        "horizons_id": system.probe_id,
         "start": start,
         "stop": stop,
         "step": step,
         "threshold": threshold,
+        "provenance": {
+            "fetched_at": retrieved_at(),
+            "derived_from": (
+                "burn detection against the flown trajectory, see ADR-0008: "
+                "the residual velocity change the model cannot explain over "
+                "each sampling interval"
+            ),
+            "queries": queries,
+        },
         "quiet_residual_median": float(np.median(quiet)),
         "quiet_residual_max": float(max(quiet)),
         "maneuvers": maneuvers,

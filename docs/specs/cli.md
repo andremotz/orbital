@@ -15,8 +15,8 @@ scenario key and works from any directory.
 | `orbital list` | – | Lists available scenarios with name, epoch, number of bodies/burns/milestones |
 | `orbital run <scenario> [--view matplotlib\|pygame\|none] [--until T]` | `main.py`, `main_matplotlib.py`, `main_rust_accelerated.py`, `main_matplotlib_rust.py` | Runs a scenario, optionally with a live view |
 | `orbital verify [<scenario>...] [--json]` | `verification.py` | Milestone and tracking report |
-| `orbital target <scenario> --maneuver N [--lower m --upper m] [--apply]` | `targeting.py` | Searches a manoeuvre target |
-| `orbital detect-burns <scenario> [--step 30m] [--threshold 5]` | `detect_maneuvers.py` | Derives burns from the reference ephemeris |
+| `orbital target <scenario> [--maneuver N] [--lower m --upper m] [--until s] [--apply]` | `targeting.py` | Searches a manoeuvre target; defaults from the scenario's `search` block |
+| `orbital detect-burns <scenario> [--step 30m] [--threshold 5]` | `detect_maneuvers.py` | Derives burns from the reference ephemeris; span, grid and bodies from the scenario |
 | `orbital fetch <scenario> [--only CACHE] [--kind KIND] [--output-dir DIR] [--refresh] [--compare]` | (missing before) | Rebuilds the Horizons caches the scenario declares |
 | `orbital figures [--only name]` | `make_figures.py` | Regenerates README figures |
 | `orbital animate [<scenario>] [--preview]` | `make_animations.py` | Regenerates animations |

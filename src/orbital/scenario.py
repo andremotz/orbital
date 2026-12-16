@@ -120,8 +120,11 @@ class Reference:
     Without this block the tools would have to guess: which body is the
     spacecraft, which Horizons object it is, over what span the reference
     exists, and which cache files belong to the mission. Every one of those
-    was hard-coded per mission before (WI-009).
+    was hard-coded per mission before.
     """
+
+    DEFAULT_TRACKING_CENTER = "Earth"
+    DEFAULT_TRACKING_STRIDE = 6
 
     def __init__(
         self,
@@ -132,6 +135,9 @@ class Reference:
         caches,
         center=None,
         source=None,
+        tracking_center=None,
+        tracking_stride=None,
+        body_ids=None,
     ):
         self.spacecraft = spacecraft
         self.horizons_id = horizons_id
@@ -142,6 +148,14 @@ class Reference:
         # the frame its orbit solution was determined in (ADR-0007).
         self.center = center or "500@399"
         self.source = source
+        # The body the reference trajectory is given relative to, and how
+        # many of its samples the tracking report prints -- every sixth, for
+        # a readable table out of a 12-hourly grid.
+        self.tracking_center = tracking_center or self.DEFAULT_TRACKING_CENTER
+        self.tracking_stride = int(tracking_stride or self.DEFAULT_TRACKING_STRIDE)
+        # Horizons ids for this mission's celestial bodies, where they differ
+        # from the common table in horizons.py.
+        self.body_ids = dict(body_ids or {})
 
     def cache(self, kind):
         """The first cache of this kind, or None."""
@@ -190,6 +204,31 @@ class Scenario:
                 return body
         raise ScenarioError(f"No body named {name!r} in scenario {self.name!r}")
 
+    def spacecraft(self):
+        """The body the mission is about.
+
+        Named by the `reference` block. Without one, the tools used to pick
+        "the first body with manoeuvres", which is a guess that holds only as
+        long as exactly one body burns.
+        """
+        if self.reference is not None:
+            return self.body(self.reference.spacecraft)
+        for body in self.bodies:
+            if body.list_maneuvers:
+                return body
+        raise ScenarioError(
+            f"Scenario {self.name!r} names no spacecraft: it has no "
+            f"'reference' block and no body with manoeuvres"
+        )
+
+    def searched_maneuvers(self):
+        """(index, manoeuvre) of the spacecraft's burns that carry a target search."""
+        return [
+            (index, maneuver)
+            for index, maneuver in enumerate(self.spacecraft().list_maneuvers)
+            if maneuver.search is not None
+        ]
+
     def __repr__(self):
         return f"<Scenario {self.name!r}: {len(self.bodies)} bodies>"
 
@@ -233,6 +272,45 @@ def _build_oblateness(raw, context):
         float(raw["equatorial_radius"]),
         _vector(raw["pole"], f"{context}.oblateness.pole"),
     )
+
+
+def _build_search(raw, context):
+    """Bounds and objective of a target search over one manoeuvre.
+
+    The search used to carry a manoeuvre index, lunar bounds and a horizon
+    as code defaults -- all of which are properties of a mission, not of the
+    search itself.
+    """
+    if raw is None:
+        return None
+
+    where = f"{context}.search"
+    for key in ("lower", "upper", "until", "approach_to"):
+        _require(raw, key, where)
+
+    try:
+        bounds = (float(raw["lower"]), float(raw["upper"]))
+        until = float(raw["until"])
+        hill_radius = (
+            float(raw["hill_radius"]) if raw.get("hill_radius") is not None else None
+        )
+    except (TypeError, ValueError) as error:
+        raise ScenarioError(f"{where}: bounds must be numeric") from error
+
+    if bounds[0] >= bounds[1]:
+        raise ScenarioError(
+            f"{where}: 'lower' ({bounds[0]}) must be below 'upper' ({bounds[1]})"
+        )
+    if until <= 0:
+        raise ScenarioError(f"{where}: 'until' must be positive")
+
+    return {
+        "lower": bounds[0],
+        "upper": bounds[1],
+        "until": until,
+        "approach_to": raw["approach_to"],
+        "hill_radius": hill_radius,
+    }
 
 
 def _resolve_order(raw_bodies):
@@ -321,6 +399,7 @@ def _build_bodies(raw_bodies, raw_maneuvers, history_length):
                 else None,
                 relative_to=raw.get("relative_to"),
                 trigger=trigger,
+                search=_build_search(raw.get("search"), context),
             )
         )
 
@@ -378,6 +457,13 @@ def _build_bodies(raw_bodies, raw_maneuvers, history_length):
                     f"Manoeuvre of {body.name!r}: trigger refers to "
                     f"unknown body {trigger.reference!r}"
                 )
+            if maneuver.search is not None:
+                approach_to = maneuver.search["approach_to"]
+                if approach_to not in built:
+                    raise ScenarioError(
+                        f"Manoeuvre of {body.name!r}: 'search.approach_to' "
+                        f"refers to unknown body {approach_to!r}"
+                    )
             if maneuver.target_apoapsis is not None:
                 if maneuver.target_reference is None:
                     raise ScenarioError(
@@ -480,6 +566,16 @@ def _build_reference(raw, known_names, scenario_name):
             )
         )
 
+    tracking = raw.get("tracking", {})
+    tracking_center = tracking.get("center", Reference.DEFAULT_TRACKING_CENTER)
+    if tracking_center not in known_names:
+        raise ScenarioError(
+            f"{context}.tracking.center refers to unknown body {tracking_center!r}"
+        )
+    stride = int(tracking.get("stride", Reference.DEFAULT_TRACKING_STRIDE))
+    if stride < 1:
+        raise ScenarioError(f"{context}.tracking.stride must be at least 1")
+
     return Reference(
         spacecraft=spacecraft,
         horizons_id=str(raw["horizons_id"]),
@@ -488,6 +584,9 @@ def _build_reference(raw, known_names, scenario_name):
         caches=caches,
         center=raw.get("center"),
         source=raw.get("source"),
+        tracking_center=tracking_center,
+        tracking_stride=stride,
+        body_ids={key: str(value) for key, value in raw.get("body_ids", {}).items()},
     )
 
 

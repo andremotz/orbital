@@ -71,6 +71,7 @@ Rules:
 | `target_reference` | string | no | Body the target radius refers to. Defaults to `relative_to` |
 | `direction` | vector | no | Fixed thrust direction, need not be normalised. Default: prograde |
 | `relative_to` | string | no | Body in whose frame "prograde" is taken. Without it, the barycentric velocity is used — almost never what is wanted |
+| `search` | object | no | Bounds for a target search over this burn, §4.3 |
 
 Rules:
 
@@ -103,6 +104,22 @@ Rules:
 
 Any other `type` is an error.
 
+### 4.3 Target search
+
+A burn whose target is searched rather than measured carries a `search`
+object. `<prog> target <scenario>` takes its defaults from it, so the search
+knows nothing about a particular mission.
+
+| Key | Type | Required | Meaning |
+|---|---|---|---|
+| `lower`, `upper` | number | yes | Bounds of the target apoapsis to search, in metres; `lower` < `upper` |
+| `until` | number > 0 | yes | How far to propagate each trial, in seconds |
+| `approach_to` | string | yes | Body whose closest approach is minimised; MUST exist |
+| `hill_radius` | number | no | Printed as a yardstick next to the approach found |
+
+With `--maneuver` omitted, the search takes the one burn that carries a
+`search` block; a scenario that marks several has to name one.
+
 ## 5. Milestones
 
 | Key | Type | Required | Meaning |
@@ -129,6 +146,8 @@ reference exists — and that guesswork was hard-coded per mission before.
 | `start`, `stop` | string | yes | Query span, in a form Horizons accepts (`2019-07-22 10:00`) |
 | `center` | string | no, default `500@399` | Horizons centre for the spacecraft |
 | `caches` | array | yes, non-empty | The cache files, below |
+| `tracking` | object | no | `center` (body the reference is relative to, default `Earth`) and `stride` (every n-th sample in the tracking table, default 6) |
+| `body_ids` | object | no | Horizons ids for this mission's celestial bodies, where they differ from the common table in `horizons.py` |
 | `source` | string | no | Free text about the solution |
 
 Each entry of `caches`:
@@ -153,6 +172,11 @@ before WI-015 do not carry it; they were not rewritten.
 The spacecraft is fetched relative to `center` and the celestial bodies
 relative to the solar-system barycentre, because Horizons computes the two via
 different Earth ephemerides (ADR-0007).
+
+The verification reads `spacecraft`, the `trajectory` cache and `tracking`
+for its comparison against the flown trajectory; the burn detection reads the
+span, the `maneuvers` cache, the spacecraft's mass and the scenario's heavy
+bodies. A mission therefore needs no code of its own.
 
 ## 7. Example
 
@@ -185,6 +209,9 @@ different Earth ephemerides (ADR-0007).
 - Nothing checks that a cache's recorded query still matches the `reference`
   block, or that the cache is not stale; `fetch --compare` has to be run by
   hand.
+- Nothing checks that the `trajectory` cache starts at the scenario's
+  `epoch`. The tracking takes its first record as t = 0, so a cache that
+  begins earlier would silently shift the comparison.
 - `epoch` is free text, so nothing can convert between simulation time and
   calendar time, and nothing checks that the Horizons cache matches the epoch.
 - A missing `mu` on a massive body falls back to G × mass without a warning.

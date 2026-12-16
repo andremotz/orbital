@@ -47,6 +47,7 @@ class Maneuver:
         trigger=None,
         target_apoapsis=None,
         target_reference=None,
+        search=None,
     ):
         given = [value is not None for value in (force, delta_v, target_apoapsis)]
         if sum(given) != 1:
@@ -62,6 +63,9 @@ class Maneuver:
 
         self.time_start = time_start
         self.time_duration = time_duration
+        # Bounds and objective for a target search over this burn, when the
+        # scenario defines one. Only the search reads it; the run does not.
+        self.search = search
         self.force = force
         self.delta_v = delta_v
         self.target_apoapsis = target_apoapsis

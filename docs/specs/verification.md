@@ -75,8 +75,12 @@ only fail on a collision.
 
 ## 7. Known gaps
 
-- Tracking assumes a geocentric cache named `<scenario>_truth` and tracks
-  the first body with manoeuvres (WI-009).
+- Nothing checks that the reference cache starts at the scenario's epoch:
+  the tracking takes its first record as t = 0.
+- The "purely ballistic phase" ends at the first *modelled* burn. Burns the
+  trajectory shows but the scenario does not model fall inside it, so the
+  figure covers a span in which the real vehicle may already have fired
+  trim burns (both missions list this under their limitations).
 - The README's numbers are asserted only loosely: the ballistic phase to
   < 1,000 km (README: 545 km), the Artemis II maximum distance to < 3 %
   (README: 1.4 %). The detected TLI is checked to ± 2 m/s. The closest lunar
@@ -85,4 +89,4 @@ only fail on a collision.
 - A milestone can only express "distance at a time". It cannot express
   "is in a bound orbit", "periapsis below x" or "event happened by t"
   (WI-017).
-- The report is German-only (ADR-0012) and has no machine-readable form.
+- The report has no machine-readable form (WI-010).

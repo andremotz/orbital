@@ -6,6 +6,14 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- A mission is data: the verification, the burn detection and the target
+  search take the spacecraft, the reference cache, the mission span, the
+  modelled bodies and the search bounds from the scenario instead of
+  hard-coding them (WI-009). `orbital detect-burns` and `orbital target` now
+  take a scenario key and default everything else from it.
+
 ### Added
 
 - `fetch` subcommand: rebuilds the Horizons caches a scenario declares in its
