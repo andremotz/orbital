@@ -1,8 +1,8 @@
 # orbital
 
-**An N-body simulator that flies real lunar missions — Chandrayaan-2 and
-Artemis II — against JPL Horizons ground truth, and reports honestly how
-close it gets.**
+**An N-body simulator that flies real lunar missions — Chandrayaan-2,
+Chandrayaan-3 and Artemis II — against JPL Horizons ground truth, and
+reports honestly how close it gets.**
 
 ![Chandrayaan-2 — simulation (orange) against the actually flown trajectory (blue)](animations/chandrayaan2.gif)
 
@@ -12,12 +12,17 @@ close it gets.**
   all six published ISRO manoeuvres to within minutes; Artemis II's
   trans-lunar injection comes out at **388.3 m/s against the published
   388 m/s**.
+- Chandrayaan-3 was added as **data alone** — a scenario file and the
+  Horizons caches the `fetch` command wrote for it: 82 km of ballistic
+  tracking over 0.75 days, and capture into a bound lunar orbit of about
+  12,500 × 19,800 km against the 1,903 × 19,786 km flown.
 - Every number is checked in CI; what the model cannot do is labelled
   `aspirational`, not hidden.
 
 **[▶ Watch the replay demo](https://andremotz.github.io/orbital/demo/)** —
-both missions against the Horizons ground truth, in the browser. It replays
-a recorded simulation run; nothing is simulated client-side.
+Chandrayaan-2 and Artemis II against the Horizons ground truth, in the
+browser. It replays a recorded simulation run; nothing is simulated
+client-side.
 
 ## Quickstart
 

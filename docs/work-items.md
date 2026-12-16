@@ -3,8 +3,8 @@
 Backlog as of 2026-12-16. WI-001 (CI), WI-002 (`pyproject.toml`), WI-003
 (statements that were no longer true), WI-004 (ruff), WI-013 (translate to
 English), WI-005 (package layout), WI-006 (single CLI), WI-023 (docs
-site), WI-024 (web demo), WI-015 (fetch command and cache provenance) and
-WI-009 (mission-agnostic tools) are done. Items are ordered by
+site), WI-024 (web demo), WI-015 (fetch command and cache provenance),
+WI-009 (mission-agnostic tools) and WI-025 (a third mission) are done. Items are ordered by
 priority within each group. Sizes: **S** ≤ half a day, **M** 1–2 days,
 **L** more.
 
@@ -29,7 +29,6 @@ ID.
 | [WI-020](#wi-020-error-budget-and-further-perturbations) | Error budget and further perturbations | L | WI-010 |
 | [WI-021](#wi-021-collision-response) | Collision response | S | WI-007 |
 | [WI-022](#wi-022-repository-hygiene) | Repository hygiene | S | – |
-| [WI-025](#wi-025-a-third-mission) | A third mission | M | – |
 
 ---
 
@@ -250,17 +249,3 @@ every front end, with no non-finite states.
   settled the shapes.
 - **Move to `pytest`**: parametrised tests, markers for slow tests (the suite
   takes ~40 s, most of it full mission runs) and for tests needing the kernel.
-
-### WI-025: A third mission
-
-**Why / what.** Add one
-more mission as scenario + caches only. Candidate check order: a mission
-whose trajectory exists in Horizons as a spacecraft ephemeris covering the
-phase of interest (query the Horizons lookup API first — do not assume; the
-Apollo-era missions are not all available). Fallback candidates with known
-Horizons coverage: Artemis I (`-1023`), CAPSTONE, Danuri/KPLO, Hakuto-R,
-SLIM, Chandrayaan-3.
-
-**Acceptance.** The new mission runs through `verification.py` with at least
-the ballistic-phase tracking reported, milestones at least `aspirational`,
-and no code change outside `data/`.

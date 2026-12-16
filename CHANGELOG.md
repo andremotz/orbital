@@ -16,6 +16,10 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Chandrayaan-3 as a third mission, added as data alone — a scenario file
+  and the Horizons caches the fetch command wrote for it (WI-025). Ballistic
+  tracking 82 km over 0.75 days; capture into a bound lunar orbit of about
+  12,500 × 19,800 km against the 1,903 × 19,786 km flown.
 - `fetch` subcommand: rebuilds the Horizons caches a scenario declares in its
   new `reference` block, and records the query parameters, the retrieval time
   and the response header — including the trajectory-solution identifier — in

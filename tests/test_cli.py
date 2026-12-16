@@ -24,6 +24,7 @@ class TestCli(unittest.TestCase):
         result = run_cli("list")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("chandrayaan2", result.stdout)
+        self.assertIn("chandrayaan3", result.stdout)
         self.assertIn("artemis2", result.stdout)
 
     def test_verify_one_scenario_succeeds(self):
@@ -31,6 +32,14 @@ class TestCli(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Milestones", result.stdout)
         self.assertIn("Comparison with the actually flown trajectory", result.stdout)
+
+    def test_a_mission_added_as_data_alone_verifies(self):
+        """Chandrayaan-3 brought a scenario file and caches, no code."""
+        result = run_cli("verify", "chandrayaan3")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Comparison with the actually flown trajectory", result.stdout)
+        self.assertIn("Purely ballistic phase", result.stdout)
 
     def test_unknown_scenario_is_a_usage_error(self):
         result = run_cli("verify", "apollo99")

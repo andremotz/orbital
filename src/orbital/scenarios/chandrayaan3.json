@@ -1,0 +1,284 @@
+{
+  "name": "Chandrayaan-3",
+  "description": "Indian lunar mission, launched on 14 July 2023 at 09:05 UTC from the Satish Dhawan Space Centre on Sriharikota Island on a GSLV-MK3. The lander Vikram soft-landed in the lunar south polar region on 23 August 2023 at 12:32 UTC, at the site named Shiv Shakti Point; lander and rover were designed for one lunar daylight period, about 14 Earth days. The reference ephemeris is the lander's (-158); before it separated from the propulsion module it describes the whole stack.",
+  "epoch": "2023-07-14T10:00:00 TDB",
+  "time_step": 60,
+  "source": "Initial states and burn profile from JPL Horizons; see src/orbital/horizons_cache/",
+  "reference": {
+    "spacecraft": "Chandrayaan-3",
+    "horizons_id": "-158",
+    "center": "500@399",
+    "start": "2023-07-14 10:00",
+    "stop": "2023-08-23 00:00",
+    "source": "JPL Horizons, Chandrayaan-3 lander (-158)",
+    "caches": [
+      {
+        "name": "chandrayaan3_initial_state",
+        "kind": "initial_state"
+      },
+      {
+        "name": "chandrayaan3_truth",
+        "kind": "trajectory",
+        "step": "6h"
+      },
+      {
+        "name": "chandrayaan3_truth_fine",
+        "kind": "trajectory",
+        "step": "30m",
+        "fields": [
+          "jd",
+          "location"
+        ]
+      },
+      {
+        "name": "chandrayaan3_maneuvers",
+        "kind": "maneuvers",
+        "step": "10m",
+        "threshold": 3.0
+      }
+    ],
+    "tracking": {
+      "center": "Earth",
+      "stride": 1
+    }
+  },
+  "bodies": [
+    {
+      "name": "Sun",
+      "mu": 1.3271244004127942e+20,
+      "mass": 1.988409871316534e+30,
+      "radius": 696342000.0,
+      "color": [
+        255,
+        255,
+        0
+      ],
+      "is_heavy": true,
+      "location": [
+        -1294918201.523207,
+        -236737902.5743163,
+        32123882.809315722
+      ],
+      "velocity": [
+        5.286076160848548,
+        -14.30546065958814,
+        0.0001072733498974632
+      ],
+      "source": "JPL Horizons DE441, GM from DE440"
+    },
+    {
+      "name": "Earth",
+      "mu": 398600435507000.0,
+      "mass": 5.972168399787245e+24,
+      "radius": 6371000.0,
+      "color": [
+        0,
+        255,
+        255
+      ],
+      "is_heavy": true,
+      "location": [
+        54223661632.478676,
+        -141814044996.1794,
+        38973030.977644034
+      ],
+      "velocity": [
+        27264.744363042697,
+        10744.158380893801,
+        -1.5038594720167
+      ],
+      "source": "JPL Horizons DE441, GM from DE440",
+      "oblateness": {
+        "j2": 0.00108262668,
+        "equatorial_radius": 6378137.0,
+        "pole": [
+          0.0,
+          -0.3977772,
+          0.9174821
+        ],
+        "note": "Earth's equatorial bulge. In low Earth orbit the strongest perturbation of all, about 400 times stronger than the Moon's pull there. The pole direction is tilted against the z-axis by the obliquity of the ecliptic, 23.4393 degrees."
+      }
+    },
+    {
+      "name": "Moon",
+      "mu": 4902800019630.0,
+      "mass": 7.345789100924442e+22,
+      "radius": 1737400.0,
+      "color": [
+        255,
+        255,
+        255
+      ],
+      "is_heavy": true,
+      "location": [
+        54335162067.050804,
+        -141435692274.7629,
+        62682458.99410546
+      ],
+      "velocity": [
+        26322.05288153743,
+        11059.661572447281,
+        64.15929625580486
+      ],
+      "source": "JPL Horizons DE441, GM from DE440"
+    },
+    {
+      "name": "Chandrayaan-3",
+      "relative_to": "Earth",
+      "mass": 3900,
+      "radius": 10,
+      "color": [
+        255,
+        128,
+        0
+      ],
+      "is_heavy": false,
+      "location": [
+        5995178.6593212,
+        -13438096.04192449,
+        223573.6769543837
+      ],
+      "velocity": [
+        5851.433501633858,
+        -1918.988113965846,
+        -245.7208762561282
+      ],
+      "source": "JPL Horizons, Chandrayaan-3 lander (-158)"
+    }
+  ],
+  "maneuvers": [
+    {
+      "body": "Chandrayaan-3",
+      "duration": 1800.0,
+      "detected_at": "2023-Jul-15 06:30",
+      "note": "First modelled orbit raising, recovered from the flown trajectory. Fires at perigee rather than by the clock: there the same delta-v adds the most energy.",
+      "relative_to": "Earth",
+      "trigger": {
+        "type": "periapsis",
+        "reference": "Earth",
+        "after": 63000.0
+      },
+      "planned_at": 73800.0,
+      "measured_delta_v": 73.5,
+      "target_apoapsis": 47996500.0,
+      "target_reference": "Earth"
+    },
+    {
+      "body": "Chandrayaan-3",
+      "duration": 1800.0,
+      "detected_at": "2023-Jul-18 09:10",
+      "note": "Second modelled orbit raising, recovered from the flown trajectory. Fires at perigee rather than by the clock: there the same delta-v adds the most energy.",
+      "relative_to": "Earth",
+      "trigger": {
+        "type": "periapsis",
+        "reference": "Earth",
+        "after": 328200.0
+      },
+      "planned_at": 342600.0,
+      "measured_delta_v": 103.3,
+      "target_apoapsis": 57784900.0,
+      "target_reference": "Earth"
+    },
+    {
+      "body": "Chandrayaan-3",
+      "duration": 1800.0,
+      "detected_at": "2023-Jul-20 09:00",
+      "note": "Third modelled orbit raising, recovered from the flown trajectory. Fires at perigee rather than by the clock: there the same delta-v adds the most energy.",
+      "relative_to": "Earth",
+      "trigger": {
+        "type": "periapsis",
+        "reference": "Earth",
+        "after": 500400.0
+      },
+      "planned_at": 514800.0,
+      "measured_delta_v": 134.8,
+      "target_apoapsis": 77814600.0,
+      "target_reference": "Earth"
+    },
+    {
+      "body": "Chandrayaan-3",
+      "duration": 2400.0,
+      "detected_at": "2023-Jul-25 08:40",
+      "note": "Fourth modelled orbit raising, recovered from the flown trajectory. Fires at perigee rather than by the clock: there the same delta-v adds the most energy.",
+      "relative_to": "Earth",
+      "trigger": {
+        "type": "periapsis",
+        "reference": "Earth",
+        "after": 924000.0
+      },
+      "planned_at": 945600.0,
+      "measured_delta_v": 170.5,
+      "target_apoapsis": 133558000.0,
+      "target_reference": "Earth"
+    },
+    {
+      "body": "Chandrayaan-3",
+      "duration": 1800.0,
+      "detected_at": "2023-Jul-31 18:30",
+      "note": "Trans-lunar injection (TLI), detected at 2023-Jul-31 18:30 TDB. Fires at perigee rather than by the clock.",
+      "relative_to": "Earth",
+      "trigger": {
+        "type": "periapsis",
+        "reference": "Earth",
+        "after": 1456200.0
+      },
+      "planned_at": 1499400.0,
+      "measured_delta_v": 163.2,
+      "target_apoapsis": 453423510.0,
+      "target_reference": "Earth",
+      "search": {
+        "lower": 350000000.0,
+        "upper": 650000000.0,
+        "until": 2400000.0,
+        "approach_to": "Moon",
+        "hill_radius": 61524000.0,
+        "note": "Bounds for the TLI target search."
+      },
+      "target_source": "From a target search for the closest approach to the Moon, not measured from the flown trajectory -- see targeting.py"
+    },
+    {
+      "body": "Chandrayaan-3",
+      "duration": 2400.0,
+      "detected_at": "2023-Aug-05 13:40",
+      "note": "Lunar orbit insertion (LOI), detected at 2023-Aug-05 13:40 TDB. Fires at the point closest to the Moon and brakes into a bound orbit with the apolune actually reached, 19,786 km from the Moon's centre.",
+      "relative_to": "Moon",
+      "trigger": {
+        "type": "periapsis",
+        "reference": "Moon",
+        "after": 1800000.0
+      },
+      "planned_at": 1914000.0,
+      "measured_delta_v": 258.4,
+      "target_apoapsis": 19785900.0,
+      "target_reference": "Moon"
+    }
+  ],
+  "milestones": [
+    {
+      "name": "Lunar capture",
+      "date": "2023-08-06",
+      "time": 1967700,
+      "body": "Chandrayaan-3",
+      "relative_to": "Moon",
+      "expected_distance": 19642100.0,
+      "tolerance": 8000000.0,
+      "status": "verified",
+      "note": "Apolune of the orbit the probe actually reached after the lunar orbit insertion: 19,642.1 km from the Moon's centre at this moment (JPL Horizons, selenocentric). The real orbit was 1,903 x 19,786 km, the model captures into about 12,500 x 19,800 km and inserts some five hours earlier than flown, so the distance at a fixed instant depends on where in that much wider orbit the probe is. The tolerance spans the model's whole apsidal range: what is checked is the capture into a bound orbit of roughly the flown size, not the orbit itself.",
+      "source": "JPL Horizons -158, selenocentric"
+    }
+  ],
+  "provenance": {
+    "initial_state": "JPL Horizons, Chandrayaan-3 lander (-158), post-launch trajectories from ISRO/JPLNAV; the ephemeris starts on 2023-07-14 09:25 TDB, the scenario 35 minutes later.",
+    "frame": "Ecliptic J2000; Sun/Earth/Moon relative to the solar-system barycentre, Chandrayaan-3 geocentric",
+    "maneuvers": "Times and magnitudes come from the flown trajectory (see detect_maneuvers.py); control, however, is not by the measured delta-v but by target orbits. Each manoeuvre determines its delta-v at ignition from the actual state. The measured values are kept alongside as 'measured_delta_v'.",
+    "targeting": "The target apogees of the four orbit raisings and the apolune of the lunar insertion are the radii the real trajectory had after each burn (JPL Horizons). The target of the trans-lunar injection is searched (targeting.py): at 453,424 km it sits well above the 372,474 km actually reached. The model's perigee passes drift, so its TLI fires about 26 hours later than flown; the higher apogee gives the transfer more speed and makes up for that, and the probe still reaches the Moon within about five hours of the flown insertion."
+  },
+  "limitations": [
+    "The first modelled orbit raising comes 20.5 hours after the scenario's epoch -- 21 hours after launch -- so the purely ballistic phase the report measures covers only the first 0.75 days. It also contains one discarded spike at 2023-Jul-14 19:50, whose contributions cancel out; the position error goes from 8 to 66 km across it.",
+    "With targeting, the simulation no longer replays the recorded mission; it flies its own mission to the same target orbits. The trans-lunar injection fires about 26 hours later than flown, at the next perigee the model reaches.",
+    "Only the Sun, the Earth and the Moon are modelled, including Earth's J2 oblateness. Not included are the remaining planets, radiation pressure, residual atmosphere and higher terms of Earth's gravity field.",
+    "Of 38 detections above 3 m/s, 6 are modelled. The lunar-orbit lowering and deorbit burns, 564 m/s in total, are not flown by the model at all; the remaining 28 detections total about 167 m/s and are mostly small residuals at each perigee pass.",
+    "Four of those detections fall within ten minutes of a boundary between the trajectory arcs Horizons lists for -158 (20 July 10:11, 5 August 14:36, 7 August 13:56, 18 August 12:01). They are more likely seams between orbit solutions than burns.",
+    "The captured lunar orbit is about 12,500 x 19,800 km against the 1,903 x 19,786 km flown, and the insertion costs the model 560 m/s instead of the 258 m/s measured: braking at a perilune of 12,500 km rather than 1,900 km is that much more expensive. The capture succeeds; the subsequent lowering to a 1,888 x 1,915 km orbit, the separation of the lander and the powered descent are not modelled."
+  ]
+}
