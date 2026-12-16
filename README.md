@@ -24,6 +24,9 @@ flew, from JPL Horizons.
 - Every number above is checked on every CI run. Milestones the model cannot
   reach yet are labelled `aspirational` in the scenario files, not hidden.
 
+**[▶ Replay demo in the browser](https://andremotz.github.io/orbital/demo/)** ·
+**[Documentation](https://andremotz.github.io/orbital/)**
+
 ## Quickstart
 
 ```bash

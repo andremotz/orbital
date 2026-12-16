@@ -69,3 +69,4 @@ nav:
       - "Simulation run API (draft)": specs/simulation-run-api.md
       - "Verification": specs/verification.md
   - Backlog: work-items.md
+  - Live demo: https://andremotz.github.io/orbital/demo/
