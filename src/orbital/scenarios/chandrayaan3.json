@@ -261,9 +261,9 @@
       "body": "Chandrayaan-3",
       "relative_to": "Moon",
       "expected_distance": 19642100.0,
-      "tolerance": 8000000.0,
+      "tolerance": 6000000.0,
       "status": "verified",
-      "note": "Apolune of the orbit the probe actually reached after the lunar orbit insertion: 19,642.1 km from the Moon's centre at this moment (JPL Horizons, selenocentric). The real orbit was 1,903 x 19,786 km, the model captures into about 12,500 x 19,800 km and inserts some five hours earlier than flown, so the distance at a fixed instant depends on where in that much wider orbit the probe is. The tolerance spans the model's whole apsidal range: what is checked is the capture into a bound orbit of roughly the flown size, not the orbit itself.",
+      "note": "Apolune of the orbit the probe actually reached after the lunar orbit insertion: 19,642.1 km from the Moon's centre at this moment (JPL Horizons, selenocentric). The real orbit was 1,903 x 19,786 km, the model captures into about 12,500 x 19,800 km and inserts some five hours earlier than flown, so the distance at a fixed instant depends on where in that much wider orbit the probe is. The tolerance is the same 6,000 km Chandrayaan-2 uses, set before this mission was run: what is checked is the capture into a bound orbit of roughly the flown size, not the orbit itself.",
       "source": "JPL Horizons -158, selenocentric"
     }
   ],

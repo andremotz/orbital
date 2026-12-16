@@ -66,7 +66,7 @@ simulated and the real state relative to a centre body.
 | Scenario | Milestone | Status |
 |---|---|---|
 | chandrayaan2 | Lunar capture: 17,000 km ± 6,000 km from the Moon at t = 2,484,000 s | verified |
-| chandrayaan3 | Lunar capture: 19,642.1 km ± 8,000 km from the Moon at t = 1,967,700 s | verified |
+| chandrayaan3 | Lunar capture: 19,642.1 km ± 6,000 km from the Moon at t = 1,967,700 s | verified |
 | artemis2 | Closest lunar approach: 8,282 km ± 500 km from the Moon | aspirational |
 | artemis2 | Maximum distance from Earth: 413,146.2 km ± 500 km | aspirational |
 | artemis2 | Entry interface: 6,493 km ± 100 km from Earth's centre | aspirational |
