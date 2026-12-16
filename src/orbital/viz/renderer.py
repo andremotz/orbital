@@ -1,6 +1,6 @@
 import pygame
 
-from data.constants import HEIGHTD2, WIDTHD2
+from orbital.constants import HEIGHTD2, WIDTHD2
 
 from .utils import calc_days_from_time
 

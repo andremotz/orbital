@@ -1,8 +1,8 @@
 # Work items
 
 Backlog as of 2026-12-16. WI-001 (CI), WI-002 (`pyproject.toml`), WI-003
-(statements that were no longer true), WI-004 (ruff) and WI-013 (translate to
-English) are done. Items are ordered by
+(statements that were no longer true), WI-004 (ruff), WI-013 (translate to
+English) and WI-005 (package layout) are done. Items are ordered by
 priority within each group. Sizes: **S** ≤ half a day, **M** 1–2 days,
 **L** more.
 
@@ -13,9 +13,8 @@ ID.
 | ID | Title | Size | Depends on |
 |---|---|---|---|
 | **Next — structure** | | | |
-| [WI-005](#wi-005-package-layout-and-maturin-build) | Package layout and maturin build | L | – |
-| [WI-006](#wi-006-single-cli-remove-duplicate-entry-points) | Single CLI, remove duplicate entry points | M | WI-005 |
-| [WI-007](#wi-007-simulation-run-object) | `Simulation` run object | L | WI-005 |
+| [WI-006](#wi-006-single-cli-remove-duplicate-entry-points) | Single CLI, remove duplicate entry points | M | – |
+| [WI-007](#wi-007-simulation-run-object) | `Simulation` run object | L | – |
 | [WI-008](#wi-008-no-silent-backend-fallback-no-prints-in-library-code) | No silent backend fallback, no prints in library code | S | – |
 | [WI-009](#wi-009-make-tools-mission-agnostic) | Make tools mission-agnostic | M | – |
 | [WI-010](#wi-010-pin-the-readmes-numbers-with-tests) | Pin the README's numbers with tests | M | WI-009 |
@@ -38,18 +37,6 @@ ID.
 ---
 
 ## Next — structure
-
-### WI-005: Package layout and maturin build
-
-**Why / what.** ADR-0013, points 1 and 4. Move-only: no behaviour change.
-`pyproject.toml` exists, but has package discovery switched off — it only
-declares dependencies, because the top-level packages are named `data`,
-`models`, `physics`, `rendering`. This item gives them a real package.
-
-**Acceptance.** Tests run from any directory with no `sys.path` manipulation
-(11 files do it today). `pip install .` builds the kernel when a Rust
-toolchain is present and installs a working pure-Python package when not. No
-build artefact lands in the repository root.
 
 ### WI-006: Single CLI, remove duplicate entry points
 
@@ -190,7 +177,7 @@ the key's path. Both shipped scenarios validate.
 ### WI-015: Horizons fetch command and cache provenance
 
 **Why.** The cache is committed, but the code path that produced it is gone:
-`data/horizons.py` mentions `refresh_cache` and `python -m data.horizons`,
+`orbital/horizons.py` mentions `refresh_cache` and `python -m data.horizons`,
 neither of which exists. Cache files record `source` and `step` but not the
 query, the fetch date, or the Horizons solution id — so a cache cannot be
 reproduced or checked for staleness.
@@ -200,7 +187,7 @@ Store query parameters, retrieval timestamp and the response's solution/
 ephemeris header in each file. Add a timeout and a clear error for network
 failures.
 
-**Acceptance.** Deleting `data/horizons_cache/` and running the fetch command
+**Acceptance.** Deleting `src/orbital/horizons_cache/` and running the fetch command
 restores files that make the test suite pass.
 
 ---

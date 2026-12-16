@@ -2,22 +2,19 @@
 
 import math
 import os
-import sys
 import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from data.constants import GM_EARTH
-from data.scenario import load_named_scenario
-from models.maneuver import Maneuver
-from models.massive_object import MassiveObject
-from models.state import State
-from models.trigger import PeriapsisTrigger, TimeTrigger, trigger_from_config
-from physics.elements import elements_from_state, time_to_periapsis
-from physics.integrator import step
-from physics.mission import update_schedule
+from orbital.constants import GM_EARTH
+from orbital.models.maneuver import Maneuver
+from orbital.models.massive_object import MassiveObject
+from orbital.models.state import State
+from orbital.models.trigger import PeriapsisTrigger, TimeTrigger, trigger_from_config
+from orbital.physics.elements import elements_from_state, time_to_periapsis
+from orbital.physics.integrator import step
+from orbital.physics.mission import update_schedule
+from orbital.scenario import load_named_scenario
 from tests.test_physics import make_object
 
 
@@ -293,7 +290,7 @@ class TestScenarioTriggers(unittest.TestCase):
         self.assertEqual(references, ["Earth"] * 5 + ["Moon"])
 
     def test_unknown_trigger_reference_is_rejected(self):
-        from data.scenario import ScenarioError, load_scenario
+        from orbital.scenario import ScenarioError, load_scenario
         from tests.test_scenario import MINIMAL_BODY, write_scenario
 
         path = write_scenario(
@@ -318,7 +315,7 @@ class TestScenarioTriggers(unittest.TestCase):
             os.unlink(path)
 
     def test_time_start_and_trigger_are_mutually_exclusive(self):
-        from data.scenario import ScenarioError, load_scenario
+        from orbital.scenario import ScenarioError, load_scenario
         from tests.test_scenario import MINIMAL_BODY, write_scenario
 
         path = write_scenario(

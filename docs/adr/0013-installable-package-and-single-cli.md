@@ -33,8 +33,11 @@ today:
    `run`, `verify`, `target`, `detect-burns`, `figures`, `animate`, `bench`.
    The integrator backend is an option (`--backend auto|python|rust`), not a
    separate program.
-4. Build the Rust kernel with `maturin` as an optional extension module of the
-   same package (`orbital._kernel`).
+4. Build the Rust kernel as an optional extension module of the same package
+   (`orbital._kernel`), driven by `setuptools-rust` from the existing
+   setuptools build -- maturin was considered, but it cannot express an
+   *optional* kernel, and ADR-0006 requires the pure-Python install to work
+   without a Rust toolchain.
 5. Root scripts are removed once their subcommand exists.
 
 ## Consequences

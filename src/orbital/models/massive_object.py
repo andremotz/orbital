@@ -1,6 +1,6 @@
 from collections import deque
 
-from data.constants import CONST_GRAVITY
+from orbital.constants import CONST_GRAVITY
 
 from .state import State
 

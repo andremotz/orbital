@@ -3,14 +3,14 @@ from collections import defaultdict
 
 import pygame
 
-from data.celestial_objects import get_massive_objects
+from orbital.celestial_objects import get_massive_objects
 
 # Import modular components
-from data.constants import HEIGHT, WIDTH
-from rendering.renderer import pygame_draw
+from orbital.constants import HEIGHT, WIDTH
 
 # Import the Rust kernel
-from rust_integration import PerformanceBenchmark, RustAcceleratedIntegrator
+from orbital.rust_integration import PerformanceBenchmark, RustAcceleratedIntegrator
+from orbital.viz.renderer import pygame_draw
 
 
 def main():

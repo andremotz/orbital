@@ -7,7 +7,7 @@ from collections import deque
 
 # Try to import the Rust kernel
 try:
-    import orbital_rust_kernel
+    from orbital import _kernel as orbital_rust_kernel
 
     RUST_AVAILABLE = True
 except ImportError:

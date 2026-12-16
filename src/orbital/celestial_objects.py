@@ -1,7 +1,7 @@
 """Access to the celestial bodies of the simulation.
 
 The data no longer lives in the code but as a scenario under
-`data/scenarios/`. This module level remains in place so that the existing
+`src/orbital/scenarios/`. This module level remains in place so that the existing
 entry points can keep calling `get_massive_objects()` unchanged.
 """
 

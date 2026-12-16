@@ -2,30 +2,27 @@
 
 import json
 import os
-import sys
 import tempfile
 import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from data.constants import GM_EARTH
-from data.horizons import load_cache
-from data.scenario import (
+from orbital.constants import GM_EARTH
+from orbital.horizons import load_cache
+from orbital.physics.mission import get_mission_acceleration
+from orbital.scenario import (
     ScenarioError,
     available_scenarios,
     load_named_scenario,
     load_scenario,
 )
-from physics.mission import get_mission_acceleration
-from tests.test_physics import make_object
-from verification import (
+from orbital.verification import (
     find_collision,
     format_report,
     track_against_truth,
     verify_scenario,
 )
+from tests.test_physics import make_object
 
 MINIMAL_BODY = {
     "name": "Star",
@@ -267,7 +264,7 @@ class TestBurnReferenceFrame(unittest.TestCase):
 
     def test_prograde_without_frame_follows_absolute_velocity(self):
         bodies = self.make_orbit()
-        from models.maneuver import Maneuver
+        from orbital.models.maneuver import Maneuver
 
         bodies[1].list_maneuvers.append(Maneuver(0, 100, 1000.0))
         acceleration = get_mission_acceleration(bodies[1], 50.0, bodies)
@@ -279,7 +276,7 @@ class TestBurnReferenceFrame(unittest.TestCase):
     def test_prograde_with_frame_follows_orbital_velocity(self):
         """With the Earth as frame, the thrust must point the other way."""
         bodies = self.make_orbit()
-        from models.maneuver import Maneuver
+        from orbital.models.maneuver import Maneuver
 
         bodies[1].list_maneuvers.append(Maneuver(0, 100, 1000.0, relative_to="Earth"))
         acceleration = get_mission_acceleration(bodies[1], 50.0, bodies)
@@ -289,7 +286,7 @@ class TestBurnReferenceFrame(unittest.TestCase):
 
     def test_unknown_reference_frame_is_reported(self):
         bodies = self.make_orbit()
-        from models.maneuver import Maneuver
+        from orbital.models.maneuver import Maneuver
 
         bodies[1].list_maneuvers.append(Maneuver(0, 100, 1000.0, relative_to="Mars"))
 
@@ -472,7 +469,7 @@ class TestArtemisScenario(unittest.TestCase):
         import contextlib
         import io
 
-        import verification
+        from orbital import verification
 
         output = io.StringIO()
         with contextlib.redirect_stdout(output):

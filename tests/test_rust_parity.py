@@ -9,24 +9,25 @@ Run with:  python -m unittest discover tests
 """
 
 import os
-import sys
 import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from data.constants import GM_EARTH
-from models.maneuver import Maneuver
-from models.massive_object import MassiveObject
-from models.oblateness import Oblateness
-from models.state import State
-from physics.integrator import step
-from rust_integration import RUST_AVAILABLE, RustAcceleratedIntegrator, gather_arrays
+from orbital.constants import GM_EARTH
+from orbital.models.maneuver import Maneuver
+from orbital.models.massive_object import MassiveObject
+from orbital.models.oblateness import Oblateness
+from orbital.models.state import State
+from orbital.physics.integrator import step
+from orbital.rust_integration import (
+    RUST_AVAILABLE,
+    RustAcceleratedIntegrator,
+    gather_arrays,
+)
 from tests.test_physics import AU, MASS_SUN, circular_orbit_pair, make_object
 
 if RUST_AVAILABLE:
-    import orbital_rust_kernel
+    from orbital import _kernel as orbital_rust_kernel
 
 
 def scenario():
@@ -118,7 +119,7 @@ class TestKernelIsRequired(unittest.TestCase):
     def test_kernel_is_importable(self):
         self.assertTrue(
             RUST_AVAILABLE,
-            "ORBITAL_REQUIRE_RUST=1, but orbital_rust_kernel cannot be imported",
+            "ORBITAL_REQUIRE_RUST=1, but orbital._kernel cannot be imported",
         )
 
 

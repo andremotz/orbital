@@ -14,15 +14,11 @@ Run with:  python -m unittest discover tests
 """
 
 import math
-import os
-import sys
 import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from data.constants import CONST_GRAVITY
+from orbital.constants import CONST_GRAVITY
 from tests.test_physics import advance, make_object
 
 MASS_SUN = 1.989e30

@@ -4,11 +4,11 @@ import matplotlib.animation as animation
 import matplotlib.pyplot as plt
 import numpy as np
 
-from data.celestial_objects import get_massive_objects
+from orbital.celestial_objects import get_massive_objects
 
 # Import modular components
-from physics.integrator import step
-from rendering.utils import out_of_plane_distance, project_to_ecliptic
+from orbital.physics.integrator import step
+from orbital.viz.utils import out_of_plane_distance, project_to_ecliptic
 
 
 class OrbitVisualizer:

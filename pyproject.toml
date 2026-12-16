@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=77"]
+requires = ["setuptools>=77", "setuptools-rust>=1.10"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -29,14 +29,22 @@ dev = ["orbital[viz,pygame,targeting,lint]"]
 [project.urls]
 Repository = "https://github.com/andremotz/orbital"
 
-# The code is not packaged yet: it runs from the checkout, and its top-level
-# packages (`data`, `models`, ...) are too generic to install into
-# site-packages. Until the package layout lands (docs/work-items.md, WI-005)
-# this file only declares metadata and dependencies, and installing it
-# installs nothing but those.
-[tool.setuptools]
-packages = []
-py-modules = []
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+# The scenarios and the Horizons ground-truth caches ship with the package,
+# so verification works from any directory (and from a wheel).
+orbital = ["scenarios/*.json", "horizons_cache/*.json"]
+
+# The Rust kernel is an optional extension module: `pip install .` builds it
+# when a Rust toolchain is present and installs the pure-Python package when
+# not (ADR-0006: Python stays the reference implementation).
+[[tool.setuptools-rust.ext-modules]]
+target = "orbital._kernel"
+path = "rust_kernel/Cargo.toml"
+binding = "PyO3"
+optional = true
 
 [tool.ruff]
 target-version = "py310"

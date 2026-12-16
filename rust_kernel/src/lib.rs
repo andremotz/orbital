@@ -300,8 +300,10 @@ fn to_rows(flat: &[f64]) -> Vec<Vec<f64>> {
     flat.chunks(DIMENSIONS).map(|row| row.to_vec()).collect()
 }
 
+// The module is installed as `orbital._kernel` (see pyproject.toml); the
+// function name must match the final path component.
 #[pymodule]
-fn orbital_rust_kernel(_py: Python, m: &Bound<PyModule>) -> PyResult<()> {
+fn _kernel(_py: Python, m: &Bound<PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(rk4_step_python, m)?)?;
     Ok(())
 }

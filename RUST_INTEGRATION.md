@@ -18,17 +18,17 @@ pay off (see below).
 
 ```
 orbital/
-├── rust_kernel/                 # Rust kernel for the RK4 computation
-│   ├── Cargo.toml              # Rust project configuration
-│   └── src/lib.rs              # main implementation
-├── rust_integration.py         # Python interface to the Rust kernel
-├── main_rust_accelerated.py    # accelerated main simulation (pygame)
-├── main_matplotlib_rust.py     # accelerated matplotlib visualisation
-├── rust_trail_optimizer.py     # optimised trail processing
-├── test_rust_integration.py    # test suite for the integration
-├── test_matplotlib_rust.py     # test suite for matplotlib
-├── build_rust_kernel.sh        # build script
-└── RUST_INTEGRATION.md         # this file
+├── rust_kernel/                     # Rust kernel for the RK4 computation
+│   ├── Cargo.toml                  # Rust project configuration
+│   └── src/lib.rs                  # main implementation
+├── src/orbital/rust_integration.py # Python interface to the Rust kernel
+├── main_rust_accelerated.py        # accelerated main simulation (pygame)
+├── main_matplotlib_rust.py         # accelerated matplotlib visualisation
+├── rust_trail_optimizer.py         # optimised trail processing
+├── test_rust_integration.py        # test suite for the integration
+├── test_matplotlib_rust.py         # test suite for matplotlib
+├── build_rust_kernel.sh            # build script (wraps pip)
+└── RUST_INTEGRATION.md             # this file
 ```
 
 ## 🛠️ Installation
@@ -50,15 +50,15 @@ cargo --version
 ./build_rust_kernel.sh
 ```
 
-The script builds against the same interpreter that runs the simulation
-(preferring `.venv/bin/python`), places the result as
-`orbital_rust_kernel.so` and checks that it can be imported.
+The kernel is an optional extension module, `orbital._kernel`, built by
+pip through setuptools-rust (see `pyproject.toml`): `pip install -e .`
+builds it whenever a Rust toolchain is on the PATH, and installs the
+pure-Python package when not. The script is a thin wrapper around that
+install which additionally verifies the import; it builds against the same
+interpreter that runs the simulation (preferring `.venv/bin/python`).
 
-Two pitfalls the script takes care of:
+One pitfall that stays taken care of:
 
-- **File extension**: Python imports extensions only as `.so`. On macOS,
-  however, cargo produces a `.dylib` -- it has to be renamed, or the kernel
-  stays invisible.
 - **Linker**: on macOS a Python extension must not link against libpython.
   `rust_kernel/.cargo/config.toml` sets `-undefined dynamic_lookup` for
   that; without it the linker aborts with "symbol(s) not found".
@@ -108,7 +108,7 @@ python main_rust_accelerated.py benchmark
 ### Integration into an existing simulation
 
 ```python
-from rust_integration import RustAcceleratedIntegrator
+from orbital.rust_integration import RustAcceleratedIntegrator
 
 # Create the accelerated integrator
 integrator = RustAcceleratedIntegrator(use_rust=True)
@@ -166,8 +166,8 @@ work grows quadratically with the number of bodies.
 ### Running the benchmark
 
 ```python
-from rust_integration import PerformanceBenchmark
-from data.celestial_objects import get_massive_objects
+from orbital.rust_integration import PerformanceBenchmark
+from orbital.celestial_objects import get_massive_objects
 
 benchmark = PerformanceBenchmark()
 objects = get_massive_objects()
@@ -233,14 +233,11 @@ cargo build --release
 ### Python cannot load the Rust kernel
 
 ```bash
-# Check that the library exists
-ls -la orbital_rust_kernel.*
-
-# Set the Python path
-export PYTHONPATH=$PYTHONPATH:$(pwd)
+# Rebuild and verify in one step
+./build_rust_kernel.sh
 
 # Test the import
-python -c "import orbital_rust_kernel; print('OK')"
+python -c "from orbital import _kernel; print('OK')"
 ```
 
 ### Performance is not better
