@@ -22,11 +22,9 @@ orbital/
 │   ├── Cargo.toml                  # Rust project configuration
 │   └── src/lib.rs                  # main implementation
 ├── src/orbital/rust_integration.py # Python interface to the Rust kernel
-├── main_rust_accelerated.py        # accelerated main simulation (pygame)
-├── main_matplotlib_rust.py         # accelerated matplotlib visualisation
-├── rust_trail_optimizer.py         # optimised trail processing
-├── test_rust_integration.py        # test suite for the integration
-├── test_matplotlib_rust.py         # test suite for matplotlib
+├── src/orbital/viz/viewer.py       # matplotlib viewer (orbital run)
+├── src/orbital/bench.py            # Python-vs-Rust timing (orbital bench)
+├── tests/test_rust_parity.py       # holds both implementations together
 ├── build_rust_kernel.sh            # build script (wraps pip)
 └── RUST_INTEGRATION.md             # this file
 ```
@@ -74,47 +72,35 @@ are pinned to 0.30; the CI builds against Python 3.10 and 3.14.
 
 ## 🚀 Usage
 
-### Standard simulation with Rust acceleration
+### The viewer
 
 ```bash
-python main_rust_accelerated.py
+orbital run chandrayaan2 --backend auto   # rust when built, else python
 ```
 
-**New keys:**
-- `b`: run the performance benchmark
-- `r`: switch between Rust and Python
-
-### Rust-accelerated matplotlib visualisation
-
-```bash
-python main_matplotlib_rust.py
-```
-
-**Extended keys:**
+**Keys:**
 - `t`: switch between Rust and Python
-- `b`: run the performance benchmark
 - `SPACE`: pause/play
-- `+/-`: zoom in/out
+- `+/-`: zoom in/out, `z`: reset zoom
 - `o`: switch focus
 - `↑/↓`: change speed
 - `r`: reset the simulation
 
-### Dedicated benchmark mode
+### Benchmark
 
 ```bash
-python main_rust_accelerated.py benchmark
+orbital bench chandrayaan2 --steps 20000
 ```
 
-### Integration into an existing simulation
+Each run loads the scenario afresh (see "Measured values" below for why).
+
+### Integration into your own code
 
 ```python
 from orbital.rust_integration import RustAcceleratedIntegrator
 
-# Create the accelerated integrator
 integrator = RustAcceleratedIntegrator(use_rust=True)
-
-# Use instead of calculate_state_new
-integrator.calculate_states_batch(massive_objects, time_step)
+integrator.calculate_states_batch(massive_objects, time_step, simulation_time)
 ```
 
 ## 📊 Performance comparison
@@ -165,13 +151,8 @@ work grows quadratically with the number of bodies.
 
 ### Running the benchmark
 
-```python
-from orbital.rust_integration import PerformanceBenchmark
-from orbital.celestial_objects import get_massive_objects
-
-benchmark = PerformanceBenchmark()
-objects = get_massive_objects()
-results = benchmark.benchmark_simulation(objects, time_steps=1000)
+```bash
+orbital bench chandrayaan2
 ```
 
 ## 🔧 Technical details
@@ -242,9 +223,9 @@ python -c "from orbital import _kernel; print('OK')"
 
 ### Performance is not better
 
-1. **Check that Rust is in use**: press `r` in the simulation
-2. **Compile with optimisations**: `cargo build --release`
-3. **Check the benchmark results**: run `python main_rust_accelerated.py benchmark`
+1. **Check that Rust is in use**: press `t` in the viewer, or watch the backend field in its title
+2. **Rebuild the kernel**: `./build_rust_kernel.sh`
+3. **Check the benchmark results**: `orbital bench`
 
 ## 🔮 Possible extensions
 

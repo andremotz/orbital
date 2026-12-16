@@ -87,12 +87,12 @@ of Kepler's equation. That is fourth order, as RK4 requires.
 Regenerate every figure with:
 
 ```bash
-python make_figures.py
+python tools/make_figures.py
 ```
 
 ## Closing the loop
 
-`python targeting.py chandrayaan2` searches for the trans-lunar injection
+`orbital target chandrayaan2` searches for the trans-lunar injection
 target that brings the probe closest to the Moon. It has to be searched rather
 than copied: a burn of finite duration falls short of the impulsive
 calculation, so the target that works (479,873 km) sits above the apogee the
@@ -115,7 +115,7 @@ fly a mission*.
 
 ## how well does it actually work?
 
-`python verification.py chandrayaan2` compares a run against the real
+`orbital verify chandrayaan2` compares a run against the real
 Chandrayaan-2 trajectory from JPL Horizons. Starting from real initial states, the purely
 ballistic phase tracks reality to **545 km after three days** — on a trajectory
 that swings between 6,550 and 51,500 km altitude.
@@ -137,11 +137,11 @@ about 94,000 km; either way only targeting closes the gap.
 Python 3.10 or newer. In a virtual environment:
 
 ```bash
-pip install -e ".[dev]"             # numpy, matplotlib, scipy, pygame
+pip install -e ".[dev]"             # numpy, matplotlib, scipy, ruff
 ```
 
 Only numpy is needed for the simulation and the test suite; the extras are
-`viz` (matplotlib — viewers, figures, animations), `pygame`, and `targeting`
+`viz` (matplotlib — the viewer, figures, animations) and `targeting`
 (scipy). Animations also need `ffmpeg` on the PATH. The install gives you the
 `orbital` package — scenarios and Horizons caches included, so
 `from orbital.scenario import load_named_scenario` works from anywhere. When
@@ -151,18 +151,19 @@ Rust kernel (`orbital._kernel`).
 ```bash
 python -m unittest discover tests        # full test suite
 ruff check . && ruff format --check .    # lint and formatting, as CI runs them
-python verification.py chandrayaan2      # mission verification report (one scenario;
-                                         #   without an argument, the first alphabetically)
+orbital list                             # the bundled scenarios
+orbital verify chandrayaan2              # mission verification report (no argument: all)
+orbital run chandrayaan2                 # matplotlib viewer (--backend auto|python|rust)
+orbital target chandrayaan2              # search the TLI target (needs scipy; --apply writes it)
+orbital detect-burns                     # derive Chandrayaan-2's burns from Horizons (online)
+orbital bench                            # Python-vs-Rust timing
 ./build_rust_kernel.sh                   # optional: (re)build the Rust kernel and verify the import
-python main_matplotlib.py                # matplotlib visualisation
-python targeting.py chandrayaan2         # search the TLI target (needs scipy; --apply writes it)
-python detect_maneuvers.py               # derive Chandrayaan-2's burns from Horizons (online)
-python make_figures.py                   # regenerate docs/figures/
-python make_animations.py                # regenerate docs/animations/ (needs ffmpeg)
+python tools/make_figures.py             # regenerate docs/figures/
+python tools/make_animations.py          # regenerate docs/animations/ (needs ffmpeg)
 ```
 
-The Rust kernel needs a Rust toolchain. `targeting.py` and
-`verification.py` use it when it is built and fall back to Python otherwise;
+The Rust kernel needs a Rust toolchain. `orbital target` and
+`orbital verify` use it when it is built and fall back to Python otherwise;
 see [RUST_INTEGRATION.md](RUST_INTEGRATION.md).
 
 Simulation data lives in `src/orbital/scenarios/*.json` — all SI units, with
@@ -199,11 +200,8 @@ the simulated maximum distance landing 1.4 % from the published figure.
 Regenerate, or watch before committing to a file:
 
 ```bash
-python make_animations.py --preview artemis2
-```
-
-```bash
-python make_animations.py
+python tools/make_animations.py --preview artemis2
+python tools/make_animations.py
 ```
 
 Preview and export share one drawing path, so what the window shows is what

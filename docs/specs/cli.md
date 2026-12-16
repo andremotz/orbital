@@ -1,6 +1,6 @@
-# Spec (draft): `orbital` command line
+# Spec: `orbital` command line
 
-- Status: Draft — not implemented
+- Status: Current — implemented 2026-12-16, with the deviations in §5
 - Related: ADR-0013, ADR-0012
 
 ## 1. Goal
@@ -48,3 +48,20 @@ Global options: `--backend auto|python|rust` (default `auto`), `-v/--verbose`,
 
 Interactive cockpit controls (zoom, focus, time warp) belong to the viewer,
 not the CLI; see WI-019.
+
+## 5. Deviations in the implemented version
+
+- `orbital figures` and `orbital animate` are not subcommands. They write
+  into the repository's `docs/` tree, which only makes sense inside the
+  checkout, so they live in `tools/` (`python tools/make_figures.py`,
+  `python tools/make_animations.py`).
+- `orbital fetch` does not exist yet; it is WI-015.
+- `verify --json` does not exist yet; it is part of WI-010.
+- `--backend` is implemented on `run`; `verify`, `target` and
+  `detect-burns` use the automatic choice. `bench` always times both.
+- `target` and `detect-burns` pass their arguments through to the
+  underlying argparse interfaces (`orbital target chandrayaan2 --apply`).
+- The pygame viewers were dropped rather than kept as an extra: they
+  duplicated the matplotlib path with less capability, and WI-006 left the
+  decision open. `git log` keeps them recoverable.
+- Diagnostics do not go through `logging` yet; that is WI-008.

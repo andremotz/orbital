@@ -460,7 +460,7 @@ class TestArtemisScenario(unittest.TestCase):
         )
 
     def test_verification_cli_succeeds(self):
-        """`python verification.py artemis2` must run through to exit code 0.
+        """`orbital verify artemis2` must run through to exit code 0.
 
         It used to crash in the tracking section -- on the hard-wired
         spacecraft name, and on triggered manoeuvres, whose time_start is

@@ -10,9 +10,9 @@ from it, with a palette tailored to the content -- that way ffmpeg produces
 smaller and cleaner results than a direct GIF export from matplotlib.
 
 Usage:
-    python make_animations.py --preview artemis2     # watch, write nothing
-    python make_animations.py                        # both missions, MP4 + GIF
-    python make_animations.py --no-gif chandrayaan2  # only the MP4 master
+    python tools/make_animations.py --preview artemis2     # watch, write nothing
+    python tools/make_animations.py                        # both missions, MP4 + GIF
+    python tools/make_animations.py --no-gif chandrayaan2  # only the MP4 master
 """
 
 import argparse

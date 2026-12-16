@@ -4,7 +4,7 @@ All figures are produced from the same data the simulation is verified
 against -- the ephemerides from the cache and runs of our own kernel.
 Nothing is traced over or smoothed.
 
-Usage:  python make_figures.py [--outdir docs/figures]
+Usage:  python tools/make_figures.py [--outdir docs/figures]
 """
 
 import argparse
@@ -386,7 +386,9 @@ def figure_convergence(outdir):
     """The measured order of convergence of the integrator."""
     import sys
 
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    # The exact Kepler helpers live in the test suite; the tools directory
+    # sits one level below the repository root.
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     from tests.test_kernel_verification import (
         kepler_pair,
         kepler_position,

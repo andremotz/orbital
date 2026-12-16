@@ -9,9 +9,9 @@ import unittest
 
 import numpy as np
 
-import make_animations
 from orbital.horizons import load_cache
 from orbital.scenario import load_named_scenario
+from tools import make_animations
 
 
 class TestTiming(unittest.TestCase):
