@@ -1,16 +1,16 @@
-"""Schicht 1 der Verifikation: der Kernel gegen analytisch bekannte Lösungen.
+"""Layer 1 of the verification: the kernel against analytically known solutions.
 
-Hier wird ausschließlich der Integrator geprüft, gegen Probleme, deren exakte
-Lösung bekannt ist. Jede Abweichung ist damit eindeutig dem Verfahren
-zuzuschreiben -- anders als bei einem Missions-Szenario, wo Startwerte,
-Manöverprofil und fehlende Physik als Fehlerquellen dazukommen.
+Here only the integrator is checked, against problems whose exact solution is
+known. Any deviation is therefore unambiguously attributable to the method --
+unlike with a mission scenario, where initial values, the manoeuvre profile
+and missing physics come in as additional error sources.
 
-Geprüft werden:
-  * Kepler-Zweikörperproblem gegen die exakte Lösung der Kepler-Gleichung
-  * Konvergenzordnung des Verfahrens (RK4 muss vierter Ordnung sein)
-  * Figur-Acht-Choreografie, eine bekannte periodische Dreikörperlösung
+What is checked:
+  * the Kepler two-body problem against the exact solution of Kepler's equation
+  * the convergence order of the method (RK4 must be fourth order)
+  * the figure-eight choreography, a known periodic three-body solution
 
-Ausführen:  python -m unittest discover tests
+Run with:  python -m unittest discover tests
 """
 
 import math
@@ -30,10 +30,10 @@ AU = 1.5e11
 
 
 def solve_kepler_equation(mean_anomaly, eccentricity, tolerance=1e-14):
-    """Löst E - e*sin(E) = M nach der exzentrischen Anomalie E.
+    """Solves E - e*sin(E) = M for the eccentric anomaly E.
 
-    Newton-Verfahren; die Kepler-Gleichung ist transzendent und hat keine
-    geschlossene Lösung.
+    Newton's method; Kepler's equation is transcendental and has no
+    closed-form solution.
     """
     eccentric_anomaly = mean_anomaly
     for _ in range(100):
@@ -47,15 +47,15 @@ def solve_kepler_equation(mean_anomaly, eccentricity, tolerance=1e-14):
         eccentric_anomaly -= delta
         if abs(delta) < tolerance:
             return eccentric_anomaly
-    raise AssertionError("Kepler-Gleichung nicht konvergiert")
+    raise AssertionError("Kepler's equation did not converge")
 
 
 def kepler_position(semi_major_axis, eccentricity, mu, elapsed):
-    """Exakte Position auf einer Keplerbahn, Start im Perihel bei t=0.
+    """Exact position on a Kepler orbit, starting at perihelion at t=0.
 
-    Die Bahn liegt in der x-y-Ebene, daher ist die dritte Komponente null --
-    was zugleich prüft, dass die Integration keine Bewegung aus der Ebene
-    heraus erfindet.
+    The orbit lies in the x-y plane, so the third component is zero -- which
+    at the same time checks that the integration does not invent motion out
+    of the plane.
     """
     mean_motion = math.sqrt(mu / semi_major_axis**3)
     eccentric_anomaly = solve_kepler_equation(mean_motion * elapsed, eccentricity)
@@ -71,10 +71,11 @@ def kepler_position(semi_major_axis, eccentricity, mu, elapsed):
 
 
 def kepler_pair(semi_major_axis=AU, eccentricity=0.5, satellite_mass=1000.0):
-    """Zweikörpersystem, das im Perihel der gewünschten Bahn startet.
+    """Two-body system that starts at the perihelion of the desired orbit.
 
-    Die Relativbewegung zweier Körper folgt exakt einer Keplerbahn mit
-    mu = G*(M+m) -- deshalb ist der Vergleich streng und nicht genähert.
+    The relative motion of two bodies follows a Kepler orbit with
+    mu = G*(M+m) exactly -- which is why the comparison is strict, not
+    approximate.
     """
     mu = CONST_GRAVITY * (MASS_SUN + satellite_mass)
     perihelion = semi_major_axis * (1.0 - eccentricity)
@@ -90,7 +91,7 @@ def kepler_pair(semi_major_axis=AU, eccentricity=0.5, satellite_mass=1000.0):
 
 
 def relative_position(objects):
-    """Position des Satelliten relativ zum Zentralkörper."""
+    """Position of the satellite relative to the central body."""
     return (
         objects[1].getLatestState().vec_location
         - objects[0].getLatestState().vec_location
@@ -98,7 +99,7 @@ def relative_position(objects):
 
 
 class TestKeplerProblem(unittest.TestCase):
-    """Vergleich gegen die exakte Lösung des Zweikörperproblems."""
+    """Comparison against the exact solution of the two-body problem."""
 
     SEMI_MAJOR_AXIS = AU
     ECCENTRICITY = 0.5
@@ -118,11 +119,11 @@ class TestKeplerProblem(unittest.TestCase):
         self.assertLess(
             error / self.SEMI_MAJOR_AXIS,
             1e-9,
-            "Bahn weicht nach einem Umlauf von der Kepler-Lösung ab",
+            "Orbit deviates from the Kepler solution after one revolution",
         )
 
     def test_matches_analytic_solution_along_the_way(self):
-        """Auch zwischen den Apsiden muss die Bahn stimmen, nicht nur am Ende."""
+        """The orbit must be right between the apsides too, not only at the end."""
         objects, mu = kepler_pair(self.SEMI_MAJOR_AXIS, self.ECCENTRICITY)
         period = self.period(mu)
         steps_per_orbit = 20000
@@ -141,7 +142,7 @@ class TestKeplerProblem(unittest.TestCase):
                 self.assertLess(error / self.SEMI_MAJOR_AXIS, 1e-9)
 
     def test_high_eccentricity_still_tracks(self):
-        """Bei e=0.9 wird das Perihel schnell durchlaufen -- der harte Fall."""
+        """At e=0.9 the perihelion is traversed quickly -- the hard case."""
         eccentricity = 0.9
         objects, mu = kepler_pair(self.SEMI_MAJOR_AXIS, eccentricity)
         period = 2.0 * math.pi * math.sqrt(self.SEMI_MAJOR_AXIS**3 / mu)
@@ -155,7 +156,7 @@ class TestKeplerProblem(unittest.TestCase):
 
 
 class TestConvergenceOrder(unittest.TestCase):
-    """RK4 muss vierter Ordnung sein: halbes dt bedeutet 1/16 des Fehlers."""
+    """RK4 must be fourth order: half the dt means 1/16 of the error."""
 
     def test_error_scales_with_fourth_power_of_step_size(self):
         semi_major_axis, eccentricity = AU, 0.3
@@ -173,19 +174,19 @@ class TestConvergenceOrder(unittest.TestCase):
         for coarse, fine in zip(errors, errors[1:]):
             order = math.log2(coarse / fine)
             with self.subTest(coarse=coarse, fine=fine):
-                self.assertGreater(order, 3.7, f"Ordnung nur {order:.2f}, erwartet ~4")
-                self.assertLess(order, 4.3, f"Ordnung {order:.2f}, unplausibel hoch")
+                self.assertGreater(order, 3.7, f"Order only {order:.2f}, expected ~4")
+                self.assertLess(order, 4.3, f"Order {order:.2f}, implausibly high")
 
 
 class TestFigureEightChoreography(unittest.TestCase):
-    """Drei gleich schwere Körper auf einer gemeinsamen Acht.
+    """Three equally heavy bodies on a shared figure eight.
 
-    Diese periodische Lösung des Dreikörperproblems (Chenciner und Montgomery,
-    2000) ist ein scharfer Test: schon kleine Fehler im Kraftgesetz oder in der
-    gemeinsamen Fortschreibung aller Körper lassen die Figur zerfallen.
+    This periodic solution of the three-body problem (Chenciner and
+    Montgomery, 2000) is a sharp test: even small errors in the force law or
+    in the joint propagation of all bodies make the figure fall apart.
 
-    Die Startwerte gelten für G = 1 und Massen 1. Mit Masse 1/G wird daraus
-    G*m = 1, sodass dieselbe Dynamik ohne Umskalierung der Zeit entsteht.
+    The initial values hold for G = 1 and masses of 1. With mass 1/G this
+    becomes G*m = 1, so the same dynamics arise without rescaling time.
     """
 
     PERIOD = 6.32591398
@@ -211,10 +212,10 @@ class TestFigureEightChoreography(unittest.TestCase):
         for obj, expected in zip(objects, start):
             offset = float(np.linalg.norm(obj.getLatestState().vec_location - expected))
             with self.subTest(body=obj.name):
-                self.assertLess(offset, 1e-6, "Figur-Acht schließt sich nicht")
+                self.assertLess(offset, 1e-6, "Figure eight does not close")
 
     def test_bodies_stay_bound(self):
-        """Über mehrere Perioden darf die Figur nicht auseinanderfliegen."""
+        """Over several periods the figure must not fly apart."""
         objects = self.make_system()
         steps = 200000
 
@@ -223,7 +224,7 @@ class TestFigureEightChoreography(unittest.TestCase):
         for obj in objects:
             distance = float(np.linalg.norm(obj.getLatestState().vec_location))
             with self.subTest(body=obj.name):
-                self.assertLess(distance, 2.0, "Körper hat die Choreografie verlassen")
+                self.assertLess(distance, 2.0, "Body has left the choreography")
 
 
 if __name__ == "__main__":

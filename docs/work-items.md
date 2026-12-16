@@ -1,7 +1,8 @@
 # Work items
 
-Backlog as of 2026-11-24. WI-001 (CI), WI-002 (`pyproject.toml`), WI-003
-(statements that were no longer true) and WI-004 (ruff) are done. Items are ordered by
+Backlog as of 2026-12-16. WI-001 (CI), WI-002 (`pyproject.toml`), WI-003
+(statements that were no longer true), WI-004 (ruff) and WI-013 (translate to
+English) are done. Items are ordered by
 priority within each group. Sizes: **S** ≤ half a day, **M** 1–2 days,
 **L** more.
 
@@ -20,7 +21,6 @@ ID.
 | [WI-010](#wi-010-pin-the-readmes-numbers-with-tests) | Pin the README's numbers with tests | M | WI-009 |
 | [WI-011](#wi-011-honour-burn-durations-exactly) | Honour burn durations exactly | M | – |
 | [WI-012](#wi-012-make-mission-runs-fast) | Make mission runs fast | M | WI-007 |
-| [WI-013](#wi-013-translate-to-english) | Translate to English | M | ADR-0012 accepted |
 | [WI-014](#wi-014-scenario-schema-and-format-version) | Scenario schema and format version | S | – |
 | [WI-015](#wi-015-horizons-fetch-command-and-cache-provenance) | Horizons fetch command and cache provenance | S | – |
 | **Later — physics and features** | | | |
@@ -31,7 +31,7 @@ ID.
 | [WI-020](#wi-020-error-budget-and-further-perturbations) | Error budget and further perturbations | L | WI-010 |
 | [WI-021](#wi-021-collision-response) | Collision response | S | WI-007 |
 | [WI-022](#wi-022-repository-hygiene) | Repository hygiene | S | – |
-| [WI-023](#wi-023-documentation-site) | Documentation site | S | WI-013 |
+| [WI-023](#wi-023-documentation-site) | Documentation site | S | – |
 | [WI-024](#wi-024-web-demo) | Web demo | M | – |
 | [WI-025](#wi-025-a-third-mission) | A third mission | M | WI-015, WI-009 |
 
@@ -171,16 +171,6 @@ boundary come second.
 **Acceptance.** A Chandrayaan-2 mission run gains at least 4× over pure
 Python. Parity tolerances unchanged. A full targeting search is measurably
 faster.
-
-### WI-013: Translate to English
-
-**Why / what.** ADR-0012. Docstrings, comments, error messages, CLI output,
-scenario `note`/`limitations`/`description`, `RUST_INTEGRATION.md`,
-`requirements.txt` comments, `.gitignore` comments. Long historical
-explanations move to the matching ADR instead of being translated in place.
-
-**Acceptance.** No German text outside quoted sources. Translation commits
-contain no functional change and are listed in `.git-blame-ignore-revs`.
 
 ### WI-014: Scenario schema and format version
 

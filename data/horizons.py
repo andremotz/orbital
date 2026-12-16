@@ -1,23 +1,23 @@
-"""Zugang zu den Ephemeriden von JPL Horizons.
+"""Access to the ephemerides from JPL Horizons.
 
-Horizons liefert Zustandsvektoren realer Körper und Raumfahrzeuge -- für
-Chandrayaan-2 sogar eine an DSN-Trackingdaten angepasste Bahn, also die
-tatsächlich geflogene und nicht eine nachgerechnete. Damit lassen sich
-Startzustände belegen statt schätzen, und die reale Bahn dient als
-Referenz, gegen die sich das Modell messen lässt.
+Horizons provides state vectors of real bodies and spacecraft -- for
+Chandrayaan-2 even an orbit fitted to DSN tracking data, i.e. the one
+actually flown and not a recomputed one. Initial states can thus be
+substantiated rather than estimated, and the real trajectory serves as a
+reference against which the model can be measured.
 
-Alle abgerufenen Werte werden in SI umgerechnet: Meter und Meter pro
-Sekunde. Bezugsebene ist die Ekliptik zu J2000, was der x-y-Ebene der
-Simulation entspricht.
+All retrieved values are converted to SI: metres and metres per second.
+The reference plane is the ecliptic at J2000, which corresponds to the
+x-y plane of the simulation.
 
-Abrufe werden auf Platte zwischengespeichert. Tests und der Normalbetrieb
-laufen aus dem Cache und brauchen kein Netz; nur `fetch_vectors` geht
-tatsächlich online.
+Retrievals are cached on disk. Tests and normal operation run from the
+cache and need no network; only `fetch_vectors` actually goes online.
 
-Nicht jeder Cache lässt sich derzeit aus dem Repository heraus neu erzeugen:
-`detect_maneuvers.py` schreibt den Manöver-Cache, für die Startzustände und
-die Referenzbahnen (`*_initial_state`, `*_truth`, `*_truth_fine`) gibt es
-kein Skript mehr. Ein Abrufbefehl dafür ist WI-015 in docs/work-items.md.
+Not every cache can currently be regenerated from within the repository:
+`detect_maneuvers.py` writes the manoeuvre cache, but for the initial states
+and the reference trajectories (`*_initial_state`, `*_truth`, `*_truth_fine`)
+there is no script any more. A fetch command for them is WI-015 in
+docs/work-items.md.
 """
 
 import json
@@ -33,8 +33,8 @@ CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "horizons_c
 
 KM = 1000.0
 
-# Horizons-Kennungen der Körper dieser Simulation. Negative Werte bezeichnen
-# Raumfahrzeuge.
+# Horizons identifiers of the bodies of this simulation. Negative values
+# denote spacecraft.
 BODY_IDS = {
     "Sun": "10",
     "Earth": "399",
@@ -45,9 +45,9 @@ BODY_IDS = {
     "Artemis I": "-1023",
 }
 
-# Schwerpunkt des Sonnensystems. Als Bezugspunkt deutlich besser geeignet als
-# der Sonnenmittelpunkt: die Sonne bewegt sich selbst um den Schwerpunkt, und
-# die Simulation integriert sie als Körper mit.
+# Barycentre of the solar system. Clearly better suited as a reference point
+# than the centre of the Sun: the Sun itself moves around the barycentre, and
+# the simulation integrates it as a body too.
 SOLAR_SYSTEM_BARYCENTER = "500@0"
 GEOCENTER = "500@399"
 
@@ -59,16 +59,16 @@ _RECORD_PATTERN = re.compile(
 
 
 class HorizonsError(RuntimeError):
-    """Der Abruf oder die Antwort von Horizons war nicht verwertbar."""
+    """The retrieval or the response from Horizons was unusable."""
 
 
 def _resolve_body(body):
-    """Übersetzt einen Namen in die Horizons-Kennung."""
+    """Translates a name into the Horizons identifier."""
     return BODY_IDS.get(body, body)
 
 
 def build_query(body, start_time, stop_time, step_size, center):
-    """Baut die Abfrage-URL. Getrennt gehalten, damit sie prüfbar bleibt."""
+    """Builds the query URL. Kept separate so that it remains testable."""
     parameters = {
         "format": "text",
         "COMMAND": f"'{_resolve_body(body)}'",
@@ -87,15 +87,15 @@ def build_query(body, start_time, stop_time, step_size, center):
 
 
 def parse_vectors(payload):
-    """Liest die VECTORS-Ausgabe und rechnet sie in SI um.
+    """Reads the VECTORS output and converts it to SI.
 
-    Ergebnis ist eine Liste von Datensätzen mit Julianischem Datum, Datum als
-    Text sowie Ort und Geschwindigkeit als Listen in Metern und m/s.
+    The result is a list of records with Julian date, date as text, and
+    location and velocity as lists in metres and m/s.
     """
     if "$$SOE" not in payload or "$$EOE" not in payload:
         message = payload.strip().splitlines()
-        hint = message[-1] if message else "leere Antwort"
-        raise HorizonsError(f"Keine Ephemeride in der Antwort: {hint}")
+        hint = message[-1] if message else "empty response"
+        raise HorizonsError(f"No ephemeris in the response: {hint}")
 
     body = payload.split("$$SOE", 1)[1].split("$$EOE", 1)[0]
 
@@ -113,7 +113,7 @@ def parse_vectors(payload):
         )
 
     if not records:
-        raise HorizonsError("Ephemeride enthielt keine lesbaren Datensätze")
+        raise HorizonsError("Ephemeris contained no readable records")
 
     return records
 
@@ -121,13 +121,13 @@ def parse_vectors(payload):
 def fetch_vectors(
     body, start_time, stop_time, step_size, center=SOLAR_SYSTEM_BARYCENTER, timeout=60
 ):
-    """Holt Zustandsvektoren direkt von Horizons. Braucht eine Netzverbindung."""
+    """Fetches state vectors directly from Horizons. Needs a network connection."""
     url = build_query(body, start_time, stop_time, step_size, center)
     try:
         with urllib.request.urlopen(url, timeout=timeout) as response:
             payload = response.read().decode("utf-8")
     except OSError as error:
-        raise HorizonsError(f"Horizons nicht erreichbar: {error}") from error
+        raise HorizonsError(f"Horizons not reachable: {error}") from error
 
     return parse_vectors(payload)
 
@@ -137,7 +137,7 @@ def cache_path(name):
 
 
 def save_cache(name, payload):
-    """Legt einen Abruf im Cache ab."""
+    """Stores a retrieval in the cache."""
     os.makedirs(CACHE_DIR, exist_ok=True)
     with open(cache_path(name), "w", encoding="utf-8") as handle:
         json.dump(payload, handle, indent=2)
@@ -145,13 +145,13 @@ def save_cache(name, payload):
 
 
 def load_cache(name):
-    """Lädt einen zwischengespeicherten Abruf."""
+    """Loads a cached retrieval."""
     path = cache_path(name)
     if not os.path.exists(path):
         raise HorizonsError(
-            f"Kein Cache namens {name!r} in {CACHE_DIR}. Ein Abrufbefehl fehlt "
-            f"noch (WI-015 in docs/work-items.md); Manöver-Caches erzeugt "
-            f"detect_maneuvers.py."
+            f"No cache named {name!r} in {CACHE_DIR}. A fetch command is "
+            f"still missing (WI-015 in docs/work-items.md); manoeuvre caches "
+            f"are produced by detect_maneuvers.py."
         )
     with open(path, encoding="utf-8") as handle:
         return json.load(handle)
@@ -168,7 +168,7 @@ def available_caches():
 
 
 def state_arrays(record):
-    """Gibt Ort und Geschwindigkeit eines Datensatzes als Arrays zurück."""
+    """Returns location and velocity of a record as arrays."""
     return (
         np.array(record["location"], dtype=float),
         np.array(record["velocity"], dtype=float),

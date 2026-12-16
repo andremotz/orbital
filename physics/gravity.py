@@ -4,25 +4,25 @@ from data.constants import DIMENSIONS
 
 
 def accelerations(positions, mus):
-    """Gravitative Beschleunigung aller Körper in m/s^2.
+    """Gravitational acceleration of all bodies in m/s^2.
 
-    `positions` ist ein (n, d)-Array, `mus` ein (n,)-Array der
-    Standard-Gravitationsparameter GM; zurück kommt ein (n, d)-Array. Alle
-    Körper werden in einem Rutsch ausgewertet, damit die RK4-Zwischenstufen
-    einen konsistenten Systemzustand sehen -- eine körperweise Auswertung
-    würde die übrigen Körper einfrieren.
+    `positions` is an (n, d) array, `mus` an (n,) array of standard
+    gravitational parameters GM; an (n, d) array comes back. All bodies are
+    evaluated in one go, so that the RK4 intermediate stages see a consistent
+    system state -- a body-by-body evaluation would freeze the remaining
+    bodies.
 
-    Es geht bewusst GM ein und nicht Masse mal Gravitationskonstante; die
-    Begründung steht bei den Konstanten.
+    Deliberately, GM enters and not mass times gravitational constant; the
+    rationale is given with the constants.
 
-    Die Formulierung ist dimensionsfrei; die Simulation führt Zustände
-    dreikomponentig, siehe DIMENSIONS.
+    The formulation is independent of the number of dimensions; the
+    simulation keeps states with three components, see DIMENSIONS.
     """
-    # delta[i, j] ist der Vektor von Körper i zu Körper j
+    # delta[i, j] is the vector from body i to body j
     delta = positions[np.newaxis, :, :] - positions[:, np.newaxis, :]
     distance = np.linalg.norm(delta, axis=2)
 
-    # Schließt die Selbstanziehung aus, ohne durch null zu teilen
+    # Excludes self-attraction without dividing by zero
     np.fill_diagonal(distance, np.inf)
 
     factor = mus[np.newaxis, :] / distance**3
@@ -30,19 +30,18 @@ def accelerations(positions, mus):
 
 
 def oblateness_accelerations(positions, bodies):
-    """Zusatzbeschleunigung durch die Abplattung abgeplatteter Körper.
+    """Additional acceleration due to the oblateness of oblate bodies.
 
-    Ein rotierender Planet ist keine Kugel, sondern am Äquator ausgebaucht.
-    Der zweite zonale Koeffizient J2 erfasst den Hauptteil dieser Abweichung.
-    Im erdnahen Orbit ist das die mit Abstand stärkste Störung: rund
-    0,013 m/s^2 in 330 km Höhe, etwa vierhundertmal mehr als die dortige
-    Anziehung des Mondes. Wer sie weglässt, kann eine reale Bahn nicht auf
-    Metern pro Sekunde genau nachrechnen.
+    A rotating planet is not a sphere but bulges at the equator. The second
+    zonal coefficient J2 captures the main part of this deviation. In low
+    Earth orbit it is by far the strongest perturbation: around 0.013 m/s^2
+    at 330 km altitude, about four hundred times more than the Moon's
+    attraction there. Whoever leaves it out cannot reproduce a real orbit to
+    within metres per second.
 
-    Die Ausbuchtung liegt um die Rotationsachse des Körpers, nicht um die
-    Normale der Ekliptik -- bei der Erde stehen die beiden 23,44 Grad
-    auseinander. Deshalb trägt jeder abgeplattete Körper seine Polrichtung
-    mit sich.
+    The bulge lies about the body's rotation axis, not about the normal of
+    the ecliptic -- for the Earth the two stand 23.44 degrees apart. That is
+    why every oblate body carries its pole direction with it.
     """
     extra = np.zeros_like(positions)
 
@@ -55,7 +54,7 @@ def oblateness_accelerations(positions, bodies):
         offsets = positions - positions[index]
         distances = np.linalg.norm(offsets, axis=1)
 
-        # Der Körper selbst und alles im Mittelpunkt bleiben aussen vor
+        # The body itself and anything at the centre stay excluded
         affected = distances > 0.0
         if not affected.any():
             continue
@@ -65,7 +64,7 @@ def oblateness_accelerations(positions, bodies):
         offsets_affected = offsets[affected]
         distances_affected = distances[affected][:, np.newaxis]
 
-        # Zerlegung in Anteile längs und quer zur Polachse
+        # Decomposition into components along and across the polar axis
         along_pole = offsets_affected @ pole
         perpendicular = offsets_affected - np.outer(along_pole, pole)
         ratio_squared = (along_pole[:, np.newaxis] / distances_affected) ** 2
@@ -79,11 +78,11 @@ def oblateness_accelerations(positions, bodies):
 
 
 def get_acceleration(massiveObject_current, massiveObject_state, list_massiveObject):
-    """Gravitative Beschleunigung eines einzelnen Körpers in m/s^2.
+    """Gravitational acceleration of a single body in m/s^2.
 
-    Die übrigen Körper werden mit ihrem jeweils letzten Zustand herangezogen.
-    Für die Integration ist `accelerations` vorzuziehen; diese Funktion dient
-    Einzelabfragen, etwa zur Anzeige im Cockpit.
+    The remaining bodies are taken with their respective latest state. For
+    the integration, `accelerations` is preferable; this function serves
+    single queries, for instance for display in the cockpit.
     """
     vec_location = massiveObject_state.vec_location
     vec_acceleration = np.zeros(DIMENSIONS)

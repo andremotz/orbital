@@ -304,7 +304,7 @@ class OrbitVisualizer:
             current_state = obj.getLatestState()
 
             # Position relative to focus
-            # Die Ansicht blickt senkrecht auf die Ekliptik; z fällt weg
+            # The view looks perpendicularly onto the ecliptic; z drops out
             projected_x, projected_y = project_to_ecliptic(current_state.vec_location)
             rel_x = (projected_x - self.center_x) * self.zoom
             rel_y = (projected_y - self.center_y) * self.zoom

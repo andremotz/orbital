@@ -1,7 +1,7 @@
-"""Tests für Horizons-Anbindung, Bahnelemente und Delta-v-Manöver.
+"""Tests for the Horizons interface, orbital elements and delta-v manoeuvres.
 
-Kein Test geht ins Netz: der Parser arbeitet auf einer eingebetteten Antwort,
-die Referenzbahn kommt aus dem Cache im Repository.
+No test goes over the network: the parser works on an embedded response, the
+reference trajectory comes from the cache in the repository.
 """
 
 import math
@@ -26,7 +26,7 @@ from physics.elements import elements_from_state
 from physics.mission import get_mission_acceleration
 from tests.test_physics import make_object
 
-# Gekürzter, aber formattreuer Auszug einer echten Horizons-Antwort
+# Shortened but format-faithful excerpt of a real Horizons response
 SAMPLE_RESPONSE = """
 *******************************************************************************
 Target body name: Earth (399)                     {source: DE441}
@@ -46,7 +46,7 @@ $$EOE
 
 
 class TestHorizonsParsing(unittest.TestCase):
-    """Der Parser muss Werte korrekt lesen und nach SI umrechnen."""
+    """The parser must read values correctly and convert them to SI."""
 
     def test_reads_all_records(self):
         records = parse_vectors(SAMPLE_RESPONSE)
@@ -56,20 +56,20 @@ class TestHorizonsParsing(unittest.TestCase):
     def test_converts_kilometres_to_metres(self):
         record = parse_vectors(SAMPLE_RESPONSE)[0]
 
-        # Horizons liefert km und km/s, intern wird in m und m/s gerechnet
+        # Horizons delivers km and km/s; internally everything is m and m/s
         self.assertAlmostEqual(record["location"][0], 7.292229516071694e10, places=0)
         self.assertAlmostEqual(record["velocity"][0], 2.565031556544730e4, places=3)
 
     def test_reads_values_without_space_after_equals(self):
-        """Negative Werte stehen direkt am Gleichheitszeichen."""
+        """Negative values sit directly against the equals sign."""
         record = parse_vectors(SAMPLE_RESPONSE)[0]
         self.assertAlmostEqual(record["location"][1], -1.333685701232687e11, places=0)
 
     def test_keeps_full_precision(self):
-        """Gerundete Startwerte wären in dieser Rechnung wertlos.
+        """Rounded initial values would be worthless in this calculation.
 
-        Sieben signifikante Stellen entsprächen bei einer Erdposition schon
-        rund zehn Kilometern.
+        Seven significant digits would already amount to around ten
+        kilometres for an Earth position.
         """
         record = parse_vectors(SAMPLE_RESPONSE)[0]
         self.assertEqual(repr(record["location"][0]), repr(7.292229516071694e10))
@@ -80,7 +80,7 @@ class TestHorizonsParsing(unittest.TestCase):
 
 
 class TestHorizonsQuery(unittest.TestCase):
-    """Die Abfrage muss das richtige Bezugssystem anfordern."""
+    """The query must request the right reference frame."""
 
     def test_requests_ecliptic_frame_and_vectors(self):
         query = build_query("Earth", "2019-07-22", "2019-07-23", "1d", "500@0")
@@ -97,7 +97,7 @@ class TestHorizonsQuery(unittest.TestCase):
 
 
 class TestGroundTruthCache(unittest.TestCase):
-    """Die mitgelieferte Referenzbahn muss brauchbar sein."""
+    """The bundled reference trajectory must be usable."""
 
     def test_truth_cache_is_present_and_ordered(self):
         records = load_cache("chandrayaan2_truth")["records"]
@@ -114,10 +114,10 @@ class TestGroundTruthCache(unittest.TestCase):
                 self.assertEqual(len(states[name]["location"]), 3)
 
     def test_detected_maneuvers_match_the_published_schedule(self):
-        """Die aus der Bahn gewonnenen Burns müssen den ISRO-Terminen folgen.
+        """The burns recovered from the trajectory must follow the ISRO dates.
 
-        Zeitpunkte laut ISRO, in UTC umgerechnet. Die Erkennung arbeitet mit
-        zehn Minuten Auflösung, daher die grosszügige Toleranz.
+        Times per ISRO, converted to UTC. The detection works at ten-minute
+        resolution, hence the generous tolerance.
         """
         detected = load_cache("chandrayaan2_maneuvers")["maneuvers"]
         burns = [entry for entry in detected if entry["delta_v"] > 50.0]
@@ -134,24 +134,24 @@ class TestGroundTruthCache(unittest.TestCase):
         found = {entry["start"][:14] for entry in burns}
         for stamp, label in published.items():
             with self.subTest(maneuver=label):
-                self.assertIn(stamp, found, f"{label} nicht wiedergefunden")
+                self.assertIn(stamp, found, f"{label} not recovered")
 
     def test_quiet_residual_is_small(self):
-        """Ohne Manöver muss die Rechnung der realen Bahn eng folgen.
+        """Without manoeuvres the calculation must track the real orbit closely.
 
-        Sonst liessen sich Burns nicht von Modellfehlern trennen.
+        Otherwise burns could not be separated from model errors.
         """
         summary = load_cache("chandrayaan2_maneuvers")
 
         self.assertLess(
             summary["quiet_residual_median"],
             0.1,
-            "Restabweichung zu gross, Burn-Erkennung wäre unzuverlässig",
+            "Residual deviation too large, burn detection would be unreliable",
         )
 
 
 class TestOrbitalElements(unittest.TestCase):
-    """Bahnelemente aus Zustandsvektoren."""
+    """Orbital elements from state vectors."""
 
     def circular_state(self, radius=7.0e6):
         speed = math.sqrt(GM_EARTH / radius)
@@ -204,10 +204,11 @@ class TestOrbitalElements(unittest.TestCase):
         self.assertTrue(math.isinf(elements.period))
 
     def test_elements_are_insensitive_to_orbital_phase(self):
-        """Der Sinn der Grösse: gleiche Bahn, andere Stelle, gleiche Elemente.
+        """The point of the quantity: same orbit, different spot, same elements.
 
-        Genau deshalb taugen Elemente zum Bahnvergleich, wo der blosse
-        Positionsabstand längst nur noch die Phase misst.
+        That is exactly why elements are suited to comparing orbits, where
+        the plain positional distance has long since measured nothing but
+        the phase.
         """
         periapsis, apoapsis = 6.6e6, 4.2e7
         semi_major_axis = (periapsis + apoapsis) / 2.0
@@ -232,7 +233,7 @@ class TestOrbitalElements(unittest.TestCase):
 
 
 class TestDeltaVManeuvers(unittest.TestCase):
-    """Manöver lassen sich über Delta-v statt über Schub beschreiben."""
+    """Manoeuvres can be described via delta-v instead of thrust."""
 
     def test_delta_v_is_spread_over_the_burn(self):
         probe = make_object(
@@ -244,11 +245,11 @@ class TestDeltaVManeuvers(unittest.TestCase):
 
         acceleration = get_mission_acceleration(probe, 50.0)
 
-        # 250 m/s über 100 s ergeben 2,5 m/s^2
+        # 250 m/s over 100 s gives 2.5 m/s^2
         self.assertAlmostEqual(float(np.linalg.norm(acceleration)), 2.5, places=12)
 
     def test_delta_v_does_not_depend_on_mass(self):
-        """Anders als Schub: Delta-v beschreibt die Bahnänderung direkt."""
+        """Unlike thrust: delta-v describes the orbit change directly."""
         magnitudes = []
         for mass in (1000.0, 3850.0):
             probe = make_object(

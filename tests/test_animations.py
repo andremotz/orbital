@@ -1,8 +1,8 @@
-"""Tests für die Missions-Animationen.
+"""Tests for the mission animations.
 
-Gerendert wird hier nichts -- ein Lauf dauert Minuten und schriebe Dateien.
-Geprüft wird die Logik davor: Zeitraster, Sichtfeldnachführung und dass die
-Missionsangaben zu den Szenarien passen.
+Nothing is rendered here -- a run takes minutes and would write files. What
+is checked is the logic before that: the time grid, the view tracking, and
+that the mission entries match the scenarios.
 """
 
 import os
@@ -19,7 +19,7 @@ from data.scenario import load_named_scenario
 
 
 class TestTiming(unittest.TestCase):
-    """Beide Animationen sollen exakt gleich lang laufen."""
+    """Both animations should run for exactly the same length."""
 
     def test_frame_count_matches_the_requested_duration(self):
         expected = int(
@@ -32,11 +32,11 @@ class TestTiming(unittest.TestCase):
         )
 
     def test_trajectory_is_sampled_finer_than_the_frame_rate(self):
-        """Sonst geriete der Bahnschweif zum Vieleck.
+        """Otherwise the orbit trail would degenerate into a polygon.
 
-        Chandrayaans früher Orbit dauert rund 13,8 Stunden. Bei 500 Bildern
-        über 46 Tage entfielen darauf nur sechs Stützstellen -- die Ellipse
-        sähe aus wie ein Sechseck.
+        Chandrayaan's early orbit takes about 13.8 hours. At 500 frames over
+        46 days it would get only six sample points -- the ellipse would look
+        like a hexagon.
         """
         self.assertGreater(make_animations.SAMPLES_PER_FRAME, 1)
 
@@ -48,32 +48,32 @@ class TestTiming(unittest.TestCase):
         self.assertGreater(
             early_orbit_period / step,
             20.0,
-            "Zu wenige Stützstellen je Umlauf für eine glatte Bahn",
+            "Too few sample points per revolution for a smooth orbit",
         )
 
 
 class TestViewLimits(unittest.TestCase):
-    """Das Sichtfeld folgt der Bahn, ohne zu ruckeln oder zurückzuspringen."""
+    """The view follows the trajectory without judder or jumping back."""
 
     def growing_track(self, count=600):
-        """Bahn, deren Ausdehnung über die Zeit zunimmt."""
+        """Trajectory whose extent grows over time."""
         angle = np.linspace(0.0, 40.0, count)
         radius = np.linspace(1.0e7, 4.0e8, count)
         return np.column_stack([radius * np.cos(angle), radius * np.sin(angle)])
 
     def test_never_zooms_back_in(self):
-        """Ein schrumpfendes Bild wirkt wie ein Fehler, nicht wie Absicht."""
+        """A shrinking picture looks like a bug, not like intent."""
         track = self.growing_track()
         times = np.linspace(0.0, 4.0e6, len(track))
 
         limits = make_animations.view_limits(track, track, times, None, None)
 
         self.assertTrue(
-            np.all(np.diff(limits) >= -1e-9), "Sichtfeld wird zwischendurch enger"
+            np.all(np.diff(limits) >= -1e-9), "The view narrows along the way"
         )
 
     def test_shrinking_track_keeps_the_wide_view(self):
-        """Auch wenn die Sonde zurückkommt, bleibt die Ansicht weit."""
+        """Even when the probe comes back, the view stays wide."""
         track = self.growing_track()[::-1]
         times = np.linspace(0.0, 4.0e6, len(track))
 
@@ -82,18 +82,18 @@ class TestViewLimits(unittest.TestCase):
         self.assertTrue(np.all(np.diff(limits) >= -1e-9))
 
     def test_track_stays_inside_the_view(self):
-        """Was gezeichnet wird, muss auch im Bild liegen."""
+        """Whatever is drawn must also lie inside the picture."""
         track = self.growing_track()
         times = np.linspace(0.0, 4.0e6, len(track))
 
         limits = make_animations.view_limits(track, track, times, None, None)
 
-        # Der Zoom zieht geglättet nach; über den ganzen Lauf muss die Bahn
-        # aber erfasst sein
+        # The zoom follows with smoothing; over the whole run the trajectory
+        # must still be covered
         self.assertGreaterEqual(limits[-1], np.max(np.abs(track)) * 0.99)
 
     def test_changes_are_gradual(self):
-        """Sprunghafte Sichtfeldwechsel wären im Bild ein Zucken."""
+        """Abrupt view changes would show up as a twitch in the picture."""
         track = self.growing_track()
         times = np.linspace(0.0, 4.0e6, len(track))
 
@@ -103,7 +103,7 @@ class TestViewLimits(unittest.TestCase):
         self.assertLess(float(np.max(relative_jumps)), 0.08)
 
     def test_reference_track_is_included(self):
-        """Die reale Bahn hat ein eigenes Zeitraster und muss trotzdem passen."""
+        """The real trajectory has its own time grid and must still fit."""
         track = self.growing_track() * 0.5
         times = np.linspace(0.0, 4.0e6, len(track))
 
@@ -118,11 +118,11 @@ class TestViewLimits(unittest.TestCase):
         self.assertGreater(
             with_reference[-1],
             without[-1],
-            "Die weiter reichende reale Bahn liefe aus dem Bild",
+            "The farther-reaching real trajectory would run out of the picture",
         )
 
     def test_minimum_extent_keeps_the_first_frames_readable(self):
-        """Ohne Untergrenze zoomte der Anfang auf einen Punkt."""
+        """Without a lower bound the opening would zoom in on a point."""
         tiny = np.full((10, 2), 1.0e5)
         times = np.linspace(0.0, 1000.0, 10)
 
@@ -132,7 +132,7 @@ class TestViewLimits(unittest.TestCase):
 
 
 class TestMissionRegistry(unittest.TestCase):
-    """Die Angaben in MISSIONS müssen zu den Szenarien und Caches passen."""
+    """The entries in MISSIONS must match the scenarios and caches."""
 
     def test_every_mission_has_a_scenario(self):
         for key, mission in make_animations.MISSIONS.items():
@@ -141,7 +141,7 @@ class TestMissionRegistry(unittest.TestCase):
                 self.assertIsNotNone(scenario.body(mission["body"]))
 
     def test_every_mission_has_a_fine_reference_track(self):
-        """Die groben Truth-Caches reichen zum Animieren nicht."""
+        """The coarse truth caches are not enough for animating."""
         for key, mission in make_animations.MISSIONS.items():
             with self.subTest(mission=key):
                 records = load_cache(mission["truth"])["records"]
@@ -149,7 +149,7 @@ class TestMissionRegistry(unittest.TestCase):
                 self.assertGreater(len(records), len(coarse) * 5)
 
     def test_duration_stays_within_the_reference_data(self):
-        """Sonst liefe die Animation über das Ende der Referenz hinaus."""
+        """Otherwise the animation would run past the end of the reference."""
         for key, mission in make_animations.MISSIONS.items():
             with self.subTest(mission=key):
                 records = load_cache(mission["truth"])["records"]

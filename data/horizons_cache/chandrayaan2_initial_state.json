@@ -1,8 +1,8 @@
 {
   "epoch": "2019-07-22T10:00:00 TDB",
   "jd": 2458686.916666667,
-  "frame": "Ekliptik J2000; Sun/Earth/Moon bezogen auf den Schwerpunkt des Sonnensystems, Chandrayaan-2 geozentrisch",
-  "source": "JPL Horizons, Chandrayaan-2 Orbiter (-152), Bahnloesung an DSN-Trackingdaten angepasst",
+  "frame": "Ecliptic J2000; Sun/Earth/Moon relative to the solar-system barycentre, Chandrayaan-2 geocentric",
+  "source": "JPL Horizons, Chandrayaan-2 orbiter (-152), orbit solution fitted to DSN tracking data",
   "states": {
     "Sun": {
       "location": [

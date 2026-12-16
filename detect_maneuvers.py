@@ -1,17 +1,16 @@
-"""Leitet das Brennprofil einer Mission aus ihrer tatsächlich geflogenen Bahn ab.
+"""Derives a mission's burn profile from its actually flown trajectory.
 
-Zwischen zwei Manövern bewegt sich ein Raumfahrzeug rein ballistisch -- es
-folgt allein der Schwerkraft. Rechnet man also von einem realen Zustand aus
-mit dem eigenen Kernel weiter und vergleicht mit dem nächsten realen Zustand,
-bleibt die Abweichung klein, solange kein Triebwerk lief. Wo sie sprunghaft
-ansteigt, hat ein Manöver stattgefunden, und die Differenz der
-Geschwindigkeiten ist dessen Delta-v.
+Between two manoeuvres a spacecraft moves purely ballistically -- it follows
+gravity alone. So if you propagate from one real state with our own kernel
+and compare against the next real state, the deviation stays small as long
+as no engine was firing. Where it jumps up, a manoeuvre took place, and the
+difference of the velocities is its delta-v.
 
-Das ist belastbarer, als Brennzeiten aus Pressemitteilungen zu übernehmen:
-die Manöver werden aus derselben Bahn gewonnen, gegen die das Modell später
-geprüft wird.
+This is more robust than adopting burn times from press releases: the
+manoeuvres are recovered from the very trajectory the model is later
+verified against.
 
-Aufruf:  python detect_maneuvers.py [--step 30m] [--threshold 5]
+Usage:  python detect_maneuvers.py [--step 30m] [--threshold 5]
 """
 
 import argparse
@@ -31,16 +30,16 @@ from models.oblateness import Oblateness
 from models.state import State
 from physics.integrator import step as integrate
 
-# Gravitationsparameter und Radien der begleitenden Körper. GM statt Masse --
-# der Unterschied macht in dieser Rechnung den Ausschlag, siehe Konstanten.
+# Gravitational parameters and radii of the accompanying bodies. GM instead
+# of mass -- in this computation the difference is decisive, see constants.
 SYSTEM_BODIES = [
     ("Sun", GM_SUN, 6.96342e8),
     ("Earth", GM_EARTH, 6.371e6),
     ("Moon", GM_MOON, 1.737e6),
 ]
 
-# Nur die Erde wird abgeplattet gerechnet: im erdnahen Teil der Mission ist
-# ihre Abplattung die stärkste Störung überhaupt.
+# Only the Earth is treated as oblate: in the near-Earth part of the mission
+# its oblateness is the strongest perturbation of all.
 OBLATE_BODIES = {"Earth": Oblateness.earth}
 DEFAULT_PROBE_MASS = 3850.0
 PROBE_RADIUS = 10.0
@@ -50,32 +49,31 @@ MISSION_END = "2019-09-07 00:00"
 
 
 def fetch_system(probe, start_time, stop_time, step_size):
-    """Holt die Zustände aller Körper im selben Raster.
+    """Fetches the states of all bodies on the same grid.
 
-    Die Himmelskörper kommen bezogen auf den Schwerpunkt des Sonnensystems,
-    das Raumfahrzeug dagegen geozentrisch. Der Grund steckt in den
-    Ephemeriden: Horizons rechnet geozentrische Raumfahrzeug-Koordinaten mit
-    der Erd-Ephemeride aus dem Missions-Kernel, die Kette zum Schwerpunkt
-    aber über DE441. Beide Wege unterscheiden sich für Chandrayaan-2 um
-    konstante 116 km -- genug, um eine Perigäumsdurchgang unbrauchbar zu
-    machen. Die geozentrische Angabe ist die belastbare, weil die Bahnlösung
-    in diesem Bezug bestimmt wurde.
+    The celestial bodies are given relative to the solar system barycentre,
+    the spacecraft geocentrically. The reason lies in the ephemerides:
+    Horizons computes geocentric spacecraft coordinates with the Earth
+    ephemeris from the mission kernel, but the chain to the barycentre via
+    DE441. For Chandrayaan-2 the two paths differ by a constant 116 km --
+    enough to render a perigee passage useless. The geocentric figure is the
+    reliable one, because the orbit solution was determined in that frame.
     """
     series = {}
     for name, _, _ in SYSTEM_BODIES:
-        print(f"  hole {name} ...", flush=True)
+        print(f"  fetching {name} ...", flush=True)
         series[name] = fetch_vectors(
             name, start_time, stop_time, step_size, center=SOLAR_SYSTEM_BARYCENTER
         )
 
-    print(f"  hole {probe} (geozentrisch) ...", flush=True)
+    print(f"  fetching {probe} (geocentric) ...", flush=True)
     series[probe] = fetch_vectors(
         probe, start_time, stop_time, step_size, center=GEOCENTER
     )
 
     lengths = {name: len(records) for name, records in series.items()}
     if len(set(lengths.values())) != 1:
-        raise SystemExit(f"Ungleiche Datensatzzahlen je Körper: {lengths}")
+        raise SystemExit(f"Unequal record counts per body: {lengths}")
 
     return series
 
@@ -83,7 +81,7 @@ def fetch_system(probe, start_time, stop_time, step_size):
 def build_system(
     series, probe, index, use_oblateness=True, probe_mass=DEFAULT_PROBE_MASS
 ):
-    """Baut die Körper aus den realen Zuständen an Stützstelle `index`."""
+    """Builds the bodies from the real states at sample point `index`."""
     bodies = []
     for name, mu, radius in SYSTEM_BODIES:
         record = series[name][index]
@@ -102,7 +100,7 @@ def build_system(
             )
         )
 
-    # Geozentrische Sondenangabe auf denselben Bezug wie die Körper heben
+    # Lift the geocentric probe state onto the same frame as the bodies
     earth = series["Earth"][index]
     record = series[probe][index]
     bodies.append(
@@ -123,7 +121,7 @@ def build_system(
 
 
 def probe_state_in_system(series, probe, index):
-    """Realer Sondenzustand im Bezugssystem der Simulation."""
+    """Real probe state in the simulation's frame of reference."""
     earth = series["Earth"][index]
     record = series[probe][index]
     return (
@@ -133,7 +131,7 @@ def probe_state_in_system(series, probe, index):
 
 
 def propagate(bodies, duration, time_step=60.0):
-    """Rechnet das System ballistisch um `duration` Sekunden weiter."""
+    """Propagates the system ballistically by `duration` seconds."""
     elapsed = 0.0
     while elapsed < duration:
         current_step = min(time_step, duration - elapsed)
@@ -143,7 +141,7 @@ def propagate(bodies, duration, time_step=60.0):
 
 
 def residual_delta_v(series, probe, index, time_step=60.0):
-    """Unerklärte Geschwindigkeitsänderung über ein Intervall, in m/s."""
+    """Unexplained velocity change over an interval, in m/s."""
     start_record = series[probe][index]
     end_record = series[probe][index + 1]
 
@@ -159,7 +157,7 @@ def residual_delta_v(series, probe, index, time_step=60.0):
 
 
 def detect(series, probe, threshold, time_step=60.0):
-    """Findet alle Intervalle, deren Restabweichung die Schwelle übersteigt."""
+    """Finds all intervals whose residual deviation exceeds the threshold."""
     residuals = []
     count = len(series[probe]) - 1
 
@@ -177,24 +175,24 @@ def detect(series, probe, threshold, time_step=60.0):
             }
         )
         if (index + 1) % 200 == 0:
-            print(f"  {index + 1}/{count} Intervalle geprüft", flush=True)
+            print(f"  {index + 1}/{count} intervals checked", flush=True)
 
     return residuals
 
 
 def summarise(residuals, threshold, coherence=0.5):
-    """Fasst zusammenhängende Intervalle über der Schwelle zu Manövern zusammen.
+    """Merges contiguous intervals above the threshold into manoeuvres.
 
-    Nicht jeder Ausschlag ist ein Manöver. Ein einzelner fehlerhafter
-    Stützpunkt in der Ephemeride erzeugt zwei aufeinanderfolgende
-    Abweichungen, die sich gegenseitig aufheben: erst scheint das Fahrzeug
-    beschleunigt, im nächsten Intervall wieder abgebremst. Die Bahn läuft
-    dabei glatt weiter. Ein echtes Manöver dagegen ändert die Geschwindigkeit
-    bleibend, seine Beiträge zeigen also in dieselbe Richtung.
+    Not every spike is a manoeuvre. A single faulty data point in the
+    ephemeris produces two consecutive deviations that cancel each other
+    out: first the vehicle appears to accelerate, in the next interval to
+    brake again. The trajectory continues smoothly all the while. A real
+    manoeuvre, by contrast, changes the velocity permanently, so its
+    contributions point in the same direction.
 
-    `coherence` ist das geforderte Verhältnis zwischen dem Betrag der
-    Vektorsumme und der Summe der Beträge. Bei einem Ausreisserpaar liegt es
-    nahe null, bei einem gerichteten Burn nahe eins.
+    `coherence` is the required ratio between the magnitude of the vector
+    sum and the sum of the magnitudes. For a pair of outliers it is close
+    to zero, for a directed burn close to one.
     """
     maneuvers = []
     current = None
@@ -219,7 +217,7 @@ def summarise(residuals, threshold, coherence=0.5):
             current = dict(entry)
             current["intervals"] = 1
         else:
-            # Ein Manöver kann über mehrere Stützstellen reichen
+            # A manoeuvre can span several sample points
             current["end"] = entry["end"]
             current["duration"] += entry["duration"]
             current["delta_v"] += entry["delta_v"]
@@ -234,9 +232,9 @@ def summarise(residuals, threshold, coherence=0.5):
     discarded = [m for m in maneuvers if m["coherence"] < coherence]
     for entry in discarded:
         print(
-            f"  verworfen: {entry['start'][:17]} -- Beitraege heben sich auf "
-            f"(Kohaerenz {entry['coherence']:.2f}), vermutlich fehlerhafter "
-            f"Stuetzpunkt"
+            f"  discarded: {entry['start'][:17]} -- contributions cancel out "
+            f"(coherence {entry['coherence']:.2f}), probably a faulty "
+            f"data point"
         )
 
     return kept
@@ -247,46 +245,46 @@ def main(argv=None):
     parser.add_argument("--probe", default="Chandrayaan-2")
     parser.add_argument("--start", default=LAUNCH)
     parser.add_argument("--stop", default=MISSION_END)
-    parser.add_argument("--step", default="30m", help="Abtastschritt der Ephemeride")
+    parser.add_argument("--step", default="30m", help="Sampling step of the ephemeris")
     parser.add_argument(
         "--threshold",
         type=float,
         default=5.0,
-        help="Delta-v-Schwelle in m/s, ab der ein Burn gilt",
+        help="Delta-v threshold in m/s above which a burn counts",
     )
     parser.add_argument(
         "--time-step",
         type=float,
         default=60.0,
-        help="Integrationsschrittweite in Sekunden",
+        help="Integration step size in seconds",
     )
     parser.add_argument(
         "--mass",
         type=float,
         default=DEFAULT_PROBE_MASS,
-        help="Masse des Raumfahrzeugs in kg",
+        help="Mass of the spacecraft in kg",
     )
     parser.add_argument("--cache", default="chandrayaan2_maneuvers")
     args = parser.parse_args(argv)
 
-    print(f"Hole Ephemeriden {args.start} .. {args.stop} im Raster {args.step}")
+    print(f"Fetching ephemerides {args.start} .. {args.stop} on grid {args.step}")
     series = fetch_system(args.probe, args.start, args.stop, args.step)
-    print(f"  {len(series[args.probe])} Stützstellen je Körper\n")
+    print(f"  {len(series[args.probe])} sample points per body\n")
 
-    print("Vergleiche ballistische Rechnung mit der realen Bahn ...")
+    print("Comparing ballistic computation with the real trajectory ...")
     residuals = detect(series, args.probe, args.threshold, args.time_step)
 
     quiet = [
         entry["delta_v"] for entry in residuals if entry["delta_v"] < args.threshold
     ]
     print(
-        f"\nRestabweichung ohne Manöver: Median {np.median(quiet):.4f} m/s, "
-        f"Maximum {max(quiet):.4f} m/s"
+        f"\nResidual deviation without manoeuvres: median {np.median(quiet):.4f} m/s, "
+        f"maximum {max(quiet):.4f} m/s"
     )
 
     maneuvers = summarise(residuals, args.threshold)
-    print(f"\n{len(maneuvers)} Manöver oberhalb {args.threshold} m/s erkannt:\n")
-    print(f"{'Beginn':<26} {'Dauer':>9} {'Delta-v':>12}")
+    print(f"\n{len(maneuvers)} manoeuvres above {args.threshold} m/s detected:\n")
+    print(f"{'Start':<26} {'Duration':>9} {'Delta-v':>12}")
     print("-" * 50)
     for maneuver in maneuvers:
         print(
@@ -307,7 +305,7 @@ def main(argv=None):
             "maneuvers": maneuvers,
         },
     )
-    print(f"\nErgebnis im Cache abgelegt: {args.cache}")
+    print(f"\nResult stored in cache: {args.cache}")
     return 0
 
 

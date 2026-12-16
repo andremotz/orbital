@@ -1,5 +1,5 @@
 {
-  "center": "geozentrisch",
+  "center": "geocentric",
   "step": "30m",
   "source": "JPL Horizons Chandrayaan-2",
   "records": [

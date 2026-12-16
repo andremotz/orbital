@@ -1,5 +1,5 @@
 {
-  "center": "geozentrisch",
+  "center": "geocentric",
   "step": "15m",
   "source": "JPL Horizons Artemis II",
   "records": [

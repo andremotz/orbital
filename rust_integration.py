@@ -1,10 +1,10 @@
 """
-Rust-Integration für die Orbital-Simulation
+Rust integration for the orbital simulation
 
-Bindet den Rust-Kernel für die RK4-Integration an. Der Kernel rechnet dieselbe
-Physik wie `physics/integrator.py` -- inklusive Manöver-Schub, der als
-Zusatzbeschleunigung übergeben wird. `tests/test_rust_parity.py` hält beide
-Implementierungen aufeinander fest.
+Binds the Rust kernel for the RK4 integration. The kernel computes the same
+physics as `physics/integrator.py` -- including manoeuvre thrust, which is
+passed in as an additional acceleration. `tests/test_rust_parity.py` pins
+both implementations to each other.
 """
 
 import time
@@ -21,18 +21,18 @@ try:
 
     RUST_AVAILABLE = True
 except ImportError as e:
-    print(f"⚠️  Rust-Kernel nicht verfügbar: {e}")
-    print("   Führe './build_rust_kernel.sh' aus")
+    print(f"⚠️  Rust kernel not available: {e}")
+    print("   Run './build_rust_kernel.sh'")
     RUST_AVAILABLE = False
     orbital_rust_kernel = None
 
 
 def gather_arrays(massive_objects: list, time: float):
-    """Sammelt alles, was der Kernel für einen Schritt braucht.
+    """Gathers everything the kernel needs for one step.
 
-    Übergeben wird GM je Körper, nicht die Masse -- siehe die Begründung bei
-    den Konstanten. Die Abplattung reist als drei parallele Arrays mit; ein
-    j2 von null bedeutet, dass der Körper als Kugel gilt.
+    GM is passed per body, not the mass -- see the reasoning at the
+    constants. The oblateness travels along as three parallel arrays; a j2
+    of zero means the body is treated as a sphere.
     """
     mus = np.array([obj.mu for obj in massive_objects], dtype=np.float64)
     positions = np.array(
@@ -41,7 +41,7 @@ def gather_arrays(massive_objects: list, time: float):
     velocities = np.array(
         [obj.getLatestState().vec_velocity for obj in massive_objects], dtype=np.float64
     )
-    # Prüft zugleich die Auslöser, damit der Rust-Pfad dieselbe Zündlogik hat
+    # Also checks the triggers, so the Rust path has the same ignition logic
     thrust = mission_accelerations(massive_objects, time).astype(np.float64)
 
     count = len(massive_objects)
@@ -61,21 +61,21 @@ def gather_arrays(massive_objects: list, time: float):
 
 class RustAcceleratedIntegrator:
     """
-    Beschleunigter Integrator mit Rust-Backend
+    Accelerated integrator with Rust backend
     """
 
     def __init__(self, use_rust: bool = True):
         self.use_rust = use_rust and RUST_AVAILABLE
         if self.use_rust:
-            print("🚀 Verwende Rust-beschleunigte RK4-Integration")
+            print("🚀 Using Rust-accelerated RK4 integration")
         else:
-            print("🐍 Verwende Python RK4-Integration")
+            print("🐍 Using Python RK4 integration")
 
     def calculate_states_batch(
         self, massive_objects: list, time_step: float, time: float = 0.0
     ) -> None:
         """
-        Berechnet neue Zustände für alle Objekte in einem Batch
+        Computes new states for all objects in one batch
         """
         if not self.use_rust or not massive_objects:
             self._calculate_states_python(massive_objects, time_step, time)
@@ -95,21 +95,21 @@ class RustAcceleratedIntegrator:
                 obj.addState(State(vec_velocity, vec_location))
 
         except Exception as e:
-            print(f"⚠️  Fehler im Rust-Kernel, verwende Python-Fallback: {e}")
+            print(f"⚠️  Error in the Rust kernel, using Python fallback: {e}")
             self._calculate_states_python(massive_objects, time_step, time)
 
     def _calculate_states_python(
         self, massive_objects: list, time_step: float, time: float = 0.0
     ) -> None:
         """
-        Python-Fallback-Implementierung
+        Python fallback implementation
         """
         python_step(massive_objects, time_step, time)
 
 
 class PerformanceBenchmark:
     """
-    Benchmark-Tool zum Vergleich von Python vs Rust Performance
+    Benchmark tool for comparing Python vs Rust performance
     """
 
     def __init__(self):
@@ -120,16 +120,16 @@ class PerformanceBenchmark:
         self, massive_objects: list, time_steps: int = 1000, time_step: float = 60.0
     ) -> dict:
         """
-        Führt einen Performance-Benchmark durch
+        Runs a performance benchmark
         """
         print(
-            f"🔬 Benchmark: {time_steps} Zeitschritte mit {len(massive_objects)} Objekten"
+            f"🔬 Benchmark: {time_steps} time steps with {len(massive_objects)} objects"
         )
         print("=" * 60)
 
         results = {}
 
-        print("🐍 Python-Implementierung...")
+        print("🐍 Python implementation...")
         python_time = self._time_run(
             self.python_integrator, massive_objects, time_steps, time_step
         )
@@ -138,14 +138,14 @@ class PerformanceBenchmark:
             "steps_per_second": time_steps / python_time,
             "objects": len(massive_objects),
         }
-        print(f"   Zeit: {python_time:.3f}s")
-        print(f"   Schritte/Sekunde: {time_steps / python_time:.1f}")
+        print(f"   Time: {python_time:.3f}s")
+        print(f"   Steps/second: {time_steps / python_time:.1f}")
 
         if not RUST_AVAILABLE:
-            print("\n⚠️  Rust-Kernel nicht verfügbar für Benchmark")
+            print("\n⚠️  Rust kernel not available for benchmark")
             return results
 
-        print("\n🚀 Rust-Implementierung...")
+        print("\n🚀 Rust implementation...")
         rust_time = self._time_run(
             self.rust_integrator, massive_objects, time_steps, time_step
         )
@@ -154,14 +154,12 @@ class PerformanceBenchmark:
             "steps_per_second": time_steps / rust_time,
             "objects": len(massive_objects),
         }
-        print(f"   Zeit: {rust_time:.3f}s")
-        print(f"   Schritte/Sekunde: {time_steps / rust_time:.1f}")
+        print(f"   Time: {rust_time:.3f}s")
+        print(f"   Steps/second: {time_steps / rust_time:.1f}")
 
         speedup = python_time / rust_time
         print(f"\n⚡ Speedup: {speedup:.2f}x")
-        print(
-            f"   Zeitersparnis: {((python_time - rust_time) / python_time * 100):.1f}%"
-        )
+        print(f"   Time saved: {((python_time - rust_time) / python_time * 100):.1f}%")
         results["speedup"] = speedup
 
         return results
@@ -169,7 +167,7 @@ class PerformanceBenchmark:
     def _time_run(
         self, integrator, massive_objects: list, time_steps: int, time_step: float
     ) -> float:
-        """Misst einen Lauf auf einer Kopie, damit beide gleich starten."""
+        """Times a run on a copy, so both start from the same state."""
         objects = self._copy_objects(massive_objects)
 
         simulation_time = 0.0
@@ -181,6 +179,6 @@ class PerformanceBenchmark:
 
     def _copy_objects(self, original_objects: list) -> list:
         """
-        Erstellt eine unabhängige Kopie der Objekte für Benchmarking
+        Creates an independent copy of the objects for benchmarking
         """
         return [obj.copy() for obj in original_objects]

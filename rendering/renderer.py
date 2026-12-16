@@ -6,10 +6,10 @@ from .utils import calc_days_from_time
 
 
 def pygame_draw(listMassiveObjects, surface, zoom, scroll_x, scroll_y, time):
-    """Zeichnet alle massiven Objekte auf dem pygame Surface"""
+    """Draws all massive objects onto the pygame surface"""
     currentMassiveObject_id = 0
 
-    # Auto-follow Erde
+    # Auto-follow Earth
     for currentMassiveObject in listMassiveObjects:
         if currentMassiveObject.name == "Earth":
             state_latest = currentMassiveObject.getLatestState()
@@ -22,7 +22,7 @@ def pygame_draw(listMassiveObjects, surface, zoom, scroll_x, scroll_y, time):
             scroll_x = -(x_converted - WIDTHD2)
             scroll_y = -(y_converted - HEIGHTD2)
 
-    # Zeichne alle Objekte
+    # Draw all objects
     for currentMassiveObject in listMassiveObjects:
         state_latest = currentMassiveObject.getLatestState()
         x = state_latest.vec_location[0]

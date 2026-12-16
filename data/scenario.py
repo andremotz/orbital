@@ -1,17 +1,17 @@
-"""Lädt Missions-Szenarien aus JSON.
+"""Loads mission scenarios from JSON.
 
-Ein Szenario beschreibt die Himmelskörper mit ihren Startzuständen, die
-geplanten Manöver und -- optional -- historische Meilensteine, an denen sich
-der Lauf messen lassen muss.
+A scenario describes the celestial bodies with their initial states, the
+planned manoeuvres and -- optionally -- historical milestones the run has to
+measure up against.
 
-Alle Werte sind SI-Einheiten: Meter, Meter pro Sekunde, Kilogramm, Sekunden,
-Newton. Positionen und Geschwindigkeiten sind dreidimensional in der
-Ekliptik zu J2000; zweikomponentige Angaben werden mit z = 0 aufgefüllt.
-Das vollständige Format beschreibt docs/specs/scenario-format.md.
+All values are SI units: metres, metres per second, kilograms, seconds,
+newtons. Positions and velocities are three-dimensional in the ecliptic at
+J2000; two-component values are padded with z = 0.
+The full format is described in docs/specs/scenario-format.md.
 
-Körper dürfen sich über `relative_to` auf einen anderen Körper beziehen; ihre
-Angaben werden dann als Versatz zu dessen Zustand verstanden. So bleibt etwa
-die Mondbahn beschreibbar, ohne die Erdposition einzurechnen.
+Bodies may refer to another body via `relative_to`; their values are then
+understood as an offset to that body's state. The Moon's orbit, for example,
+stays describable without folding in the Earth's position.
 """
 
 import json
@@ -30,22 +30,23 @@ SCENARIO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scenari
 
 
 class ScenarioError(ValueError):
-    """Das Szenario ist unvollständig oder widersprüchlich."""
+    """The scenario is incomplete or contradictory."""
 
 
 class Milestone:
-    """Ein überprüfbarer Punkt im Missionsverlauf.
+    """A checkable point in the course of the mission.
 
-    Prüft den Abstand von `body` zu `relative_to` zum Zeitpunkt `time`
-    (Sekunden seit Simulationsbeginn) gegen `expected_distance` mit der
-    angegebenen `tolerance` -- beide in Metern.
+    Checks the distance from `body` to `relative_to` at time `time`
+    (seconds since the start of the simulation) against `expected_distance`
+    with the given `tolerance` -- both in metres.
 
-    `status` trennt zwei grundverschiedene Ansprüche:
-    "verified"     -- das Szenario soll diesen Punkt treffen, Abweichung ist ein Fehler.
-    "aspirational" -- historisch belegtes Ziel, das das Modell derzeit nicht
-                      erreicht (etwa weil eine Störung oder ein Manöver
-                      fehlt). Wird berichtet, aber nicht als Testfehler
-                      gewertet.
+    `status` separates two fundamentally different claims:
+    "verified"     -- the scenario is expected to hit this point; deviation is
+                      a failure.
+    "aspirational" -- historically documented target the model does not
+                      currently reach (say, because a perturbation or a
+                      manoeuvre is missing). Reported, but not counted as a
+                      test failure.
     """
 
     VALID_STATUS = ("verified", "aspirational")
@@ -65,8 +66,8 @@ class Milestone:
     ):
         if status not in self.VALID_STATUS:
             raise ScenarioError(
-                f"Meilenstein {name!r}: 'status' muss eines von "
-                f"{self.VALID_STATUS} sein, ist aber {status!r}"
+                f"Milestone {name!r}: 'status' must be one of "
+                f"{self.VALID_STATUS}, but is {status!r}"
             )
         self.name = name
         self.time = time
@@ -80,11 +81,11 @@ class Milestone:
         self.source = source
 
     def __repr__(self):
-        return f"<Milestone {self.name!r} bei t={self.time}s>"
+        return f"<Milestone {self.name!r} at t={self.time}s>"
 
 
 class Scenario:
-    """Ein vollständiges Missions-Szenario."""
+    """A complete mission scenario."""
 
     def __init__(
         self,
@@ -104,49 +105,49 @@ class Scenario:
         self.epoch = epoch
         self.time_step = time_step
         self.source = source
-        # Bekannte Grenzen des Modells -- gehören zum Szenario, damit ein
-        # verfehlter Meilenstein einordbar bleibt.
+        # Known limitations of the model -- they belong to the scenario, so
+        # that a missed milestone can be put into context.
         self.limitations = list(limitations)
 
     def body(self, name):
-        """Liefert den Körper mit diesem Namen."""
+        """Returns the body with this name."""
         for body in self.bodies:
             if body.name == name:
                 return body
-        raise ScenarioError(f"Kein Körper namens {name!r} im Szenario {self.name!r}")
+        raise ScenarioError(f"No body named {name!r} in scenario {self.name!r}")
 
     def __repr__(self):
-        return f"<Scenario {self.name!r}: {len(self.bodies)} Körper>"
+        return f"<Scenario {self.name!r}: {len(self.bodies)} bodies>"
 
 
 def _require(mapping, key, context):
     if key not in mapping:
-        raise ScenarioError(f"{context}: Pflichtfeld {key!r} fehlt")
+        raise ScenarioError(f"{context}: required field {key!r} is missing")
     return mapping[key]
 
 
 def _vector(raw, context):
-    """Prüft und konvertiert einen Orts- oder Geschwindigkeitsvektor.
+    """Validates and converts a position or velocity vector.
 
-    Intern rechnet die Simulation dreikomponentig. Zweikomponentige Angaben
-    bleiben zulässig und werden mit z = 0 aufgefüllt -- eine Bahn in der
-    Ekliptik lässt sich so weiter kurz notieren.
+    Internally the simulation works with three components. Two-component
+    values remain legal and are padded with z = 0 -- an orbit in the
+    ecliptic can still be written down concisely that way.
     """
     if not isinstance(raw, (list, tuple)) or len(raw) not in (2, DIMENSIONS):
         raise ScenarioError(
-            f"{context}: erwartet einen Vektor [x, y] oder [x, y, z], bekam {raw!r}"
+            f"{context}: expected a vector [x, y] or [x, y, z], got {raw!r}"
         )
     try:
         components = [float(value) for value in raw]
     except (TypeError, ValueError) as error:
-        raise ScenarioError(f"{context}: Vektor {raw!r} ist nicht numerisch") from error
+        raise ScenarioError(f"{context}: vector {raw!r} is not numeric") from error
 
     components += [0.0] * (DIMENSIONS - len(components))
     return np.array(components)
 
 
 def _build_oblateness(raw, context):
-    """Liest die Abplattung eines Körpers, falls angegeben."""
+    """Reads a body's oblateness, when given."""
     if raw is None:
         return None
 
@@ -161,15 +162,15 @@ def _build_oblateness(raw, context):
 
 
 def _resolve_order(raw_bodies):
-    """Sortiert die Körper so, dass Bezugskörper vor ihren Bezugnehmern stehen.
+    """Orders the bodies so that reference bodies precede their dependants.
 
-    Meldet fehlende Bezüge und Zyklen, statt sie stillschweigend zu ignorieren.
+    Reports missing references and cycles instead of silently ignoring them.
     """
     by_name = {}
     for index, raw in enumerate(raw_bodies):
-        name = _require(raw, "name", f"Körper #{index}")
+        name = _require(raw, "name", f"Body #{index}")
         if name in by_name:
-            raise ScenarioError(f"Körper {name!r} ist doppelt definiert")
+            raise ScenarioError(f"Body {name!r} is defined twice")
         by_name[name] = raw
 
     ordered = []
@@ -181,11 +182,9 @@ def _resolve_order(raw_bodies):
             return
         if name in visiting:
             cycle = " -> ".join(trail + [name])
-            raise ScenarioError(f"Zyklischer Bezug über 'relative_to': {cycle}")
+            raise ScenarioError(f"Cyclic reference via 'relative_to': {cycle}")
         if name not in by_name:
-            raise ScenarioError(
-                f"'relative_to' verweist auf unbekannten Körper {name!r}"
-            )
+            raise ScenarioError(f"'relative_to' refers to unknown body {name!r}")
 
         visiting.add(name)
         parent = by_name[name].get("relative_to")
@@ -203,10 +202,10 @@ def _resolve_order(raw_bodies):
 
 
 def _build_bodies(raw_bodies, raw_maneuvers, history_length):
-    """Erzeugt die MassiveObject-Instanzen inklusive ihrer Manöver."""
+    """Creates the MassiveObject instances including their manoeuvres."""
     maneuvers_by_body = {}
     for index, raw in enumerate(raw_maneuvers):
-        context = f"Manöver #{index}"
+        context = f"Manoeuvre #{index}"
         body_name = _require(raw, "body", context)
         direction = raw.get("direction")
 
@@ -215,13 +214,13 @@ def _build_bodies(raw_bodies, raw_maneuvers, history_length):
         ]
         if len(strength) != 1:
             raise ScenarioError(
-                f"{context}: genau eines von 'force', 'delta_v' und "
-                f"'target_apoapsis' angeben, gefunden: "
-                f"{', '.join(strength) or 'keines'}"
+                f"{context}: give exactly one of 'force', 'delta_v' and "
+                f"'target_apoapsis', found: "
+                f"{', '.join(strength) or 'none'}"
             )
         if ("time_start" in raw) == ("trigger" in raw):
             raise ScenarioError(
-                f"{context}: genau eines von 'time_start' und 'trigger' angeben"
+                f"{context}: give exactly one of 'time_start' and 'trigger'"
             )
 
         try:
@@ -254,7 +253,7 @@ def _build_bodies(raw_bodies, raw_maneuvers, history_length):
     built = {}
     for raw in _resolve_order(raw_bodies):
         name = raw["name"]
-        context = f"Körper {name!r}"
+        context = f"Body {name!r}"
 
         vec_location = _vector(
             _require(raw, "location", context), f"{context}.location"
@@ -271,9 +270,7 @@ def _build_bodies(raw_bodies, raw_maneuvers, history_length):
 
         color = raw.get("color", [255, 255, 255])
         if not isinstance(color, (list, tuple)) or len(color) != 3:
-            raise ScenarioError(
-                f"{context}: 'color' erwartet [r, g, b], bekam {color!r}"
-            )
+            raise ScenarioError(f"{context}: 'color' expects [r, g, b], got {color!r}")
 
         built[name] = MassiveObject(
             State(vec_velocity, vec_location),
@@ -285,55 +282,55 @@ def _build_bodies(raw_bodies, raw_maneuvers, history_length):
             maneuvers_by_body.pop(name, []),
             history_length,
             oblateness=_build_oblateness(raw.get("oblateness"), context),
-            # GM ist genauer bekannt als Masse mal G; ohne Angabe wird es aus
-            # der Masse gebildet.
+            # GM is known more precisely than mass times G; when absent it is
+            # formed from the mass.
             mu=float(raw["mu"]) if "mu" in raw else None,
         )
 
     if maneuvers_by_body:
         unknown = ", ".join(sorted(maneuvers_by_body))
-        raise ScenarioError(f"Manöver verweisen auf unbekannte Körper: {unknown}")
+        raise ScenarioError(f"Manoeuvres refer to unknown bodies: {unknown}")
 
     for body in built.values():
         for maneuver in body.list_maneuvers:
             if maneuver.relative_to is not None and maneuver.relative_to not in built:
                 raise ScenarioError(
-                    f"Manöver von {body.name!r}: 'relative_to' verweist auf "
-                    f"unbekannten Körper {maneuver.relative_to!r}"
+                    f"Manoeuvre of {body.name!r}: 'relative_to' refers to "
+                    f"unknown body {maneuver.relative_to!r}"
                 )
             trigger = maneuver.trigger
             if isinstance(trigger, PeriapsisTrigger) and trigger.reference not in built:
                 raise ScenarioError(
-                    f"Manöver von {body.name!r}: Auslöser verweist auf "
-                    f"unbekannten Körper {trigger.reference!r}"
+                    f"Manoeuvre of {body.name!r}: trigger refers to "
+                    f"unknown body {trigger.reference!r}"
                 )
             if maneuver.target_apoapsis is not None:
                 if maneuver.target_reference is None:
                     raise ScenarioError(
-                        f"Manöver von {body.name!r}: 'target_apoapsis' braucht "
-                        f"einen Bezugskörper über 'target_reference' oder "
+                        f"Manoeuvre of {body.name!r}: 'target_apoapsis' needs "
+                        f"a reference body via 'target_reference' or "
                         f"'relative_to'"
                     )
                 if maneuver.target_reference not in built:
                     raise ScenarioError(
-                        f"Manöver von {body.name!r}: 'target_reference' "
-                        f"verweist auf unbekannten Körper "
+                        f"Manoeuvre of {body.name!r}: 'target_reference' "
+                        f"refers to unknown body "
                         f"{maneuver.target_reference!r}"
                     )
 
-    # Reihenfolge der JSON-Datei beibehalten, nicht die Auflösungsreihenfolge
+    # Keep the order of the JSON file, not the resolution order
     return [built[raw["name"]] for raw in raw_bodies]
 
 
 def _build_milestones(raw_milestones, known_names):
     milestones = []
     for index, raw in enumerate(raw_milestones):
-        context = f"Meilenstein #{index}"
+        context = f"Milestone #{index}"
         for key in ("body", "relative_to"):
             name = _require(raw, key, context)
             if name not in known_names:
                 raise ScenarioError(
-                    f"{context}: {key!r} verweist auf unbekannten Körper {name!r}"
+                    f"{context}: {key!r} refers to unknown body {name!r}"
                 )
 
         milestones.append(
@@ -354,17 +351,17 @@ def _build_milestones(raw_milestones, known_names):
 
 
 def load_scenario(path, history_length=None):
-    """Lädt ein Szenario aus einer JSON-Datei."""
+    """Loads a scenario from a JSON file."""
     with open(path, encoding="utf-8") as handle:
         try:
             raw = json.load(handle)
         except json.JSONDecodeError as error:
-            raise ScenarioError(f"{path} ist kein gültiges JSON: {error}") from error
+            raise ScenarioError(f"{path} is not valid JSON: {error}") from error
 
     name = _require(raw, "name", os.path.basename(path))
     raw_bodies = _require(raw, "bodies", name)
     if not raw_bodies:
-        raise ScenarioError(f"Szenario {name!r} enthält keine Körper")
+        raise ScenarioError(f"Scenario {name!r} contains no bodies")
 
     if history_length is None:
         history_length = DEFAULT_HISTORY_LENGTH
@@ -387,18 +384,18 @@ def load_scenario(path, history_length=None):
 
 
 def load_named_scenario(scenario_name, history_length=None):
-    """Lädt ein Szenario aus dem mitgelieferten Szenario-Verzeichnis."""
+    """Loads a scenario from the bundled scenario directory."""
     path = os.path.join(SCENARIO_DIR, f"{scenario_name}.json")
     if not os.path.exists(path):
         raise ScenarioError(
-            f"Unbekanntes Szenario {scenario_name!r}. Verfügbar: "
-            f"{', '.join(available_scenarios()) or 'keine'}"
+            f"Unknown scenario {scenario_name!r}. Available: "
+            f"{', '.join(available_scenarios()) or 'none'}"
         )
     return load_scenario(path, history_length)
 
 
 def available_scenarios():
-    """Namen aller mitgelieferten Szenarien."""
+    """Names of all bundled scenarios."""
     if not os.path.isdir(SCENARIO_DIR):
         return []
     return sorted(

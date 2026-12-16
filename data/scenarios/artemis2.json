@@ -1,19 +1,19 @@
 {
   "name": "Artemis II",
-  "description": "Erster bemannter Mondflug des Artemis-Programms: Reid Wiseman, Victor Glover, Christina Koch und Jeremy Hansen umrundeten den Mond auf einer freien Rueckkehrbahn. Start am 1. April 2026 um 22:35:12 UTC mit einer SLS von Pad LC-39B, Wasserung am 11. April im Pazifik vor Baja California. Die Orion-Kapsel traegt den Namen \"Integrity\".",
+  "description": "First crewed lunar flight of the Artemis programme: Reid Wiseman, Victor Glover, Christina Koch and Jeremy Hansen rounded the Moon on a free-return trajectory. Launch on 1 April 2026 at 22:35:12 UTC on an SLS from Pad LC-39B, splashdown on 11 April in the Pacific off Baja California. The Orion capsule is named \"Integrity\".",
   "epoch": "2026-04-02T02:10:00 TDB",
   "time_step": 60,
-  "source": "Startzustaende, Bahn und Brennprofil aus JPL Horizons (-1024); Ereignisplan aus dem NASA-Presskit",
+  "source": "Initial states, trajectory and burn profile from JPL Horizons (-1024); event plan from the NASA press kit",
   "provenance": {
-    "initial_state": "JPL Horizons -1024, kurz nach Orion/ICPS-Trennung -- davor liegt keine Ephemeride vor.",
-    "maneuvers": "Aus der geflogenen Bahn abgeleitet, siehe detect_maneuvers.py. TLI und OTC-3 treffen die veroeffentlichten Delta-v-Werte von 388 bzw. 3 m/s.",
-    "frame": "Ekliptik J2000; Artemis II geozentrisch, die Koerper bezogen auf den Schwerpunkt des Sonnensystems"
+    "initial_state": "JPL Horizons -1024, shortly after Orion/ICPS separation -- no ephemeris exists before that.",
+    "maneuvers": "Derived from the flown trajectory, see detect_maneuvers.py. TLI and OTC-3 hit the published delta-v values of 388 and 3 m/s.",
+    "frame": "Ecliptic J2000; Artemis II geocentric, the bodies relative to the solar-system barycentre"
   },
   "limitations": [
-    "Die Ephemeride beginnt erst nach der ICPS-Trennung, der Start und die ersten Manoever fehlen daher.",
-    "Sieben weitere Ausschlaege wurden als fehlerhafte Stuetzpunkte verworfen, weil sich ihre Beitraege gegenseitig aufheben statt die Bahn bleibend zu aendern.",
-    "Modelliert werden nur Sonne, Erde und Mond samt Erdabplattung J2.",
-    "Die Brenndauern stammen aus der Erkennung mit zehn Minuten Aufloesung; nur beim TLI ist die veroeffentlichte Dauer von 355 s hinterlegt. Bei den uebrigen Manoevern ist der Schub daher ueber einen zu langen Zeitraum verschmiert."
+    "The ephemeris only begins after ICPS separation, so the launch and the first manoeuvres are missing.",
+    "Seven further spikes were discarded as bad ephemeris samples, because their contributions cancel each other instead of changing the orbit lastingly.",
+    "Only the Sun, the Earth and the Moon are modelled, including Earth's J2 oblateness.",
+    "The burn durations come from the detection at ten-minute resolution; only the TLI carries the published duration of 355 s. For the other manoeuvres the thrust is therefore smeared over too long an interval."
   ],
   "bodies": [
     {
@@ -116,7 +116,7 @@
         -321.7100296529578
       ],
       "source": "JPL Horizons -1024",
-      "note": "Orion-Kapsel \"Integrity\" mit Servicemodul, rund 26,5 t. Geozentrisch angegeben, weil Horizons die Bahnloesung in diesem Bezug fuehrt."
+      "note": "Orion capsule \"Integrity\" with service module, about 26.5 t. Given geocentrically because Horizons carries the orbit solution in that frame."
     }
   ],
   "maneuvers": [
@@ -133,7 +133,7 @@
       ],
       "detected_at": "2026-Apr-02 03:00",
       "coherence": 1.0,
-      "note": "Frueher Korrekturschub nach ICPS-Trennung"
+      "note": "Early correction burn after ICPS separation"
     },
     {
       "body": "Artemis II",
@@ -148,7 +148,7 @@
       ],
       "detected_at": "2026-Apr-02 03:20",
       "coherence": 1.0,
-      "note": "Frueher Korrekturschub nach ICPS-Trennung"
+      "note": "Early correction burn after ICPS separation"
     },
     {
       "body": "Artemis II",
@@ -163,7 +163,7 @@
       ],
       "detected_at": "2026-Apr-02 12:00",
       "coherence": 1.0,
-      "note": "Perigaeumsanhebung (NASA: 2.4. 11:30)"
+      "note": "Perigee raise (NASA: 2 Apr 11:30)"
     },
     {
       "body": "Artemis II",
@@ -177,7 +177,7 @@
       ],
       "detected_at": "2026-Apr-02 23:40",
       "coherence": 0.993,
-      "note": "Trans-lunarer Einschuss TLI. NASA: 2.4.2026 23:49 UTC, Brenndauer 5 min 55 s, Delta-v 388 m/s -- die Erkennung liefert 388,3 m/s. Zuendet am Perigaeum statt nach der Uhr und mit der veroeffentlichten Brenndauer: beides zusammen bringt die groesste Erdentfernung von 277.000 auf 418.000 km, gegen real 413.146 km.",
+      "note": "Trans-lunar injection TLI. NASA: 2 Apr 2026 23:49 UTC, burn duration 5 min 55 s, delta-v 388 m/s -- the detection yields 388.3 m/s. Fires at perigee rather than by the clock and with the published burn duration: together they raise the maximum distance from Earth from 277,000 to 418,000 km, against the real 413,146 km.",
       "planned_at": 77400.0,
       "trigger": {
         "type": "periapsis",
@@ -198,7 +198,7 @@
       ],
       "detected_at": "2026-Apr-06 03:00",
       "coherence": 1.0,
-      "note": "Bahnkorrektur OTC-3 (NASA: 6.4. 03:03, 3 m/s)"
+      "note": "Course correction OTC-3 (NASA: 6 Apr 03:03, 3 m/s)"
     },
     {
       "body": "Artemis II",
@@ -213,12 +213,12 @@
       ],
       "detected_at": "2026-Apr-07 10:00",
       "coherence": 1.0,
-      "note": "Bahnkorrektur auf dem Rueckweg"
+      "note": "Course correction on the way back"
     }
   ],
   "milestones": [
     {
-      "name": "Dichteste Mondannaeherung",
+      "name": "Closest lunar approach",
       "date": "2026-04-06",
       "time": 420660.0,
       "body": "Artemis II",
@@ -226,11 +226,11 @@
       "expected_distance": 8282000.0,
       "tolerance": 500000.0,
       "status": "aspirational",
-      "note": "Laut NASA-Ereignisplan 8282 km vom Mondmittelpunkt. Die Crew umrundete den Mond auf einer freien Rueckkehrbahn ohne Einschuss in eine Mondumlaufbahn.",
+      "note": "8282 km from the Moon's centre according to the NASA event plan. The crew rounded the Moon on a free-return trajectory without insertion into lunar orbit.",
       "source": "https://www.nasa.gov/artemis-ii-press-kit/"
     },
     {
-      "name": "Groesste Erdentfernung",
+      "name": "Maximum distance from Earth",
       "date": "2026-04-06",
       "time": 420900.0,
       "body": "Artemis II",
@@ -238,11 +238,11 @@
       "expected_distance": 413146200.0,
       "tolerance": 500000.0,
       "status": "aspirational",
-      "note": "413.146,2 km laut NASA-Ereignisplan -- der weiteste Punkt, den Menschen je von der Erde entfernt waren.",
+      "note": "413,146.2 km according to the NASA event plan -- the farthest from Earth humans have ever been.",
       "source": "https://www.nasa.gov/artemis-ii-press-kit/"
     },
     {
-      "name": "Eintrittsschnittstelle",
+      "name": "Entry interface",
       "date": "2026-04-10",
       "time": 769380.0,
       "body": "Artemis II",
@@ -250,7 +250,7 @@
       "expected_distance": 6493000.0,
       "tolerance": 100000.0,
       "status": "aspirational",
-      "note": "122 km ueber der Erdoberflaeche, Beginn des Wiedereintritts. Wasserung 14 Minuten spaeter im Pazifik.",
+      "note": "122 km above Earth's surface, start of re-entry. Splashdown 14 minutes later in the Pacific.",
       "source": "https://www.nasa.gov/artemis-ii-press-kit/"
     }
   ]

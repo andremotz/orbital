@@ -1,13 +1,13 @@
-"""Bahnelemente aus einem Zustandsvektor.
+"""Orbital elements from a state vector.
 
-Ein Vergleich zweier Bahnen über den blossen Abstand der Positionen ist
-irreführend: schon eine winzige Abweichung der Energie ändert die
-Umlaufzeit, und nach einigen Umläufen laufen zwei ansonsten gleiche Bahnen
-gegenphasig. Der Positionsabstand springt dann zwischen null und dem
-doppelten Bahndurchmesser, ohne dass die Bahn selbst falsch wäre.
+Comparing two orbits by the mere distance between positions is misleading:
+even a tiny deviation in energy changes the orbital period, and after a few
+orbits two otherwise identical orbits run in antiphase. The position distance
+then jumps between zero and twice the orbit diameter without the orbit itself
+being wrong.
 
-Grosse Halbachse, Exzentrizität und Neigung beschreiben dagegen die Bahn
-unabhängig davon, wo auf ihr sich der Körper gerade befindet.
+Semi-major axis, eccentricity and inclination, by contrast, describe the
+orbit independently of where on it the body currently is.
 """
 
 import math
@@ -16,7 +16,7 @@ import numpy as np
 
 
 class OrbitalElements:
-    """Die klassischen Bahnelemente einer Keplerbahn."""
+    """The classical orbital elements of a Kepler orbit."""
 
     def __init__(
         self, semi_major_axis, eccentricity, inclination, periapsis, apoapsis, period
@@ -36,12 +36,11 @@ class OrbitalElements:
 
 
 def elements_from_state(vec_location, vec_velocity, mu):
-    """Bahnelemente aus Ort und Geschwindigkeit relativ zum Zentralkörper.
+    """Orbital elements from location and velocity relative to the central body.
 
-    `mu` ist der Gravitationsparameter GM des Zentralkörpers. Bei einer
-    hyperbolischen Bahn ist die grosse Halbachse negativ und Apoapsis wie
-    Umlaufzeit sind nicht definiert; beide werden dann als unendlich
-    zurückgegeben.
+    `mu` is the gravitational parameter GM of the central body. For a
+    hyperbolic orbit the semi-major axis is negative and apoapsis as well as
+    orbital period are undefined; both are then returned as infinity.
     """
     vec_location = np.asarray(vec_location, dtype=float)
     vec_velocity = np.asarray(vec_velocity, dtype=float)
@@ -49,20 +48,20 @@ def elements_from_state(vec_location, vec_velocity, mu):
     distance = float(np.linalg.norm(vec_location))
     speed = float(np.linalg.norm(vec_velocity))
     if distance == 0.0:
-        raise ValueError("Ort darf nicht der Nullvektor sein")
+        raise ValueError("Location must not be the zero vector")
 
-    # Spezifischer Drehimpuls: steht senkrecht auf der Bahnebene
+    # Specific angular momentum: perpendicular to the orbital plane
     angular_momentum = np.cross(vec_location, vec_velocity)
     angular_momentum_magnitude = float(np.linalg.norm(angular_momentum))
 
-    # Vis-Viva nach der grossen Halbachse aufgelöst
+    # Vis-viva solved for the semi-major axis
     specific_energy = speed**2 / 2.0 - mu / distance
     if specific_energy == 0.0:
         semi_major_axis = math.inf
     else:
         semi_major_axis = -mu / (2.0 * specific_energy)
 
-    # Laplace-Runge-Lenz-Vektor zeigt zur Periapsis, sein Betrag ist e
+    # The Laplace-Runge-Lenz vector points to periapsis, its magnitude is e
     eccentricity_vector = (
         np.cross(vec_velocity, angular_momentum) / mu - vec_location / distance
     )
@@ -90,24 +89,24 @@ def elements_from_state(vec_location, vec_velocity, mu):
 
 
 def time_to_periapsis(vec_location, vec_velocity, mu):
-    """Sekunden bis zum nächsten Periapsisdurchgang.
+    """Seconds until the next periapsis pass.
 
-    Ein Bahnanhebungsmanöver wirkt fast nur im Periapsis, weil dort die
-    Geschwindigkeit am höchsten ist und ein gegebenes Delta-v die meiste
-    Energie einbringt. Um dort zünden zu können, muss man wissen, wann es so
-    weit ist -- und zwar im Voraus, nicht erst beim Durchgang.
+    An orbit-raising manoeuvre acts almost only at periapsis, because the
+    velocity is highest there and a given delta-v adds the most energy. To be
+    able to ignite there, one has to know when that will be -- and in
+    advance, not only at the pass itself.
 
-    Der Weg führt über die Kepler-Gleichung: aus dem Zustand folgt die
-    exzentrische Anomalie, daraus die mittlere Anomalie und damit die
-    verstrichene Zeit seit dem letzten Periapsis.
+    The route goes via the Kepler equation: from the state follows the
+    eccentric anomaly, from that the mean anomaly and with it the time
+    elapsed since the last periapsis.
 
-    Offene Bahnen sind mit erfasst, und das ist kein Beiwerk: eine Sonde, die
-    auf einen Mond zufliegt, ist relativ zu ihm hyperbolisch: sie ist ja noch
-    nicht eingefangen. Der Bremsschub, der sie einfängt, muss genau im
-    Perizentrum dieser Hyperbel liegen. Ohne Vorhersage dafür liesse sich ein
-    Einfang gar nicht auslösen. Bei einer offenen Bahn, deren Perizentrum
-    schon hinter ihr liegt, kommt None zurück -- dort gibt es keinen nächsten
-    Durchgang mehr.
+    Open orbits are covered too, and that is no side matter: a probe flying
+    towards a moon is hyperbolic relative to it: it has not been captured
+    yet. The braking burn that captures it must lie exactly at the
+    pericentre of this hyperbola. Without a prediction for it, a capture
+    could not be triggered at all. For an open orbit whose pericentre
+    already lies behind it, None is returned -- there is no next pass there
+    any more.
     """
     vec_location = np.asarray(vec_location, dtype=float)
     vec_velocity = np.asarray(vec_velocity, dtype=float)
@@ -122,7 +121,7 @@ def time_to_periapsis(vec_location, vec_velocity, mu):
     eccentricity = elements.eccentricity
 
     if eccentricity == 0.0:
-        # Kreisbahn: jeder Punkt ist Periapsis, es gibt keinen ausgezeichneten
+        # Circular orbit: every point is periapsis, there is no distinguished one
         return 0.0
 
     cosine = (1.0 - distance / semi_major_axis) / eccentricity
@@ -139,21 +138,21 @@ def time_to_periapsis(vec_location, vec_velocity, mu):
 
 
 def _time_to_periapsis_open(vec_location, vec_velocity, mu, elements):
-    """Zeit bis zum Perizentrum auf einer hyperbolischen Bahn.
+    """Time until pericentre on a hyperbolic orbit.
 
-    Dieselbe Rechnung wie im geschlossenen Fall, nur mit hyperbolischen
-    Funktionen: statt der exzentrischen Anomalie tritt die hyperbolische
-    Anomalie H, statt der Kepler-Gleichung ihre Entsprechung
+    The same computation as in the closed case, only with hyperbolic
+    functions: in place of the eccentric anomaly comes the hyperbolic
+    anomaly H, in place of the Kepler equation its counterpart
     M = e*sinh(H) - H.
 
-    Eine Hyperbel wird nur einmal durchflogen. Liegt das Perizentrum bereits
-    hinter dem Fahrzeug -- erkennbar an einer nach aussen gerichteten radialen
-    Geschwindigkeit -- kommt None zurück.
+    A hyperbola is flown through only once. If the pericentre already lies
+    behind the vehicle -- recognisable by an outward-pointing radial
+    velocity -- None is returned.
     """
     distance = float(np.linalg.norm(vec_location))
     radial_speed = float(np.dot(vec_location, vec_velocity)) / distance
     if radial_speed >= 0.0:
-        # Entfernt sich bereits; das Perizentrum ist passiert
+        # Already receding; the pericentre has been passed
         return None
 
     eccentricity = elements.eccentricity
@@ -163,7 +162,7 @@ def _time_to_periapsis_open(vec_location, vec_velocity, mu, elements):
 
     cosh_anomaly = (distance / semi_major_axis + 1.0) / eccentricity
     if cosh_anomaly < 1.0:
-        # Numerisch knapp am Perizentrum
+        # Numerically just at the pericentre
         return 0.0
 
     hyperbolic_anomaly = math.acosh(cosh_anomaly)

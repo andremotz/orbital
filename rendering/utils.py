@@ -4,27 +4,27 @@ import numpy as np
 
 
 def calc_days_from_time(time):
-    """Konvertiert Zeit in Sekunden zu Tagen"""
+    """Converts time in seconds to days"""
     time_in_days = time / 86400
     time_in_days = round(time_in_days, 1)
     return time_in_days
 
 
 def project_to_ecliptic(vec_location):
-    """Projiziert einen Zustandsvektor auf die Darstellungsebene.
+    """Projects a state vector onto the display plane.
 
-    Die Simulation rechnet dreidimensional, die Darstellung ist flach. Alle
-    Ansichten blicken senkrecht auf die Ekliptik, es fällt also die
-    z-Komponente weg. `out_of_plane_distance` macht das Verworfene sichtbar.
+    The simulation computes in three dimensions, the display is flat. All
+    views look perpendicularly onto the ecliptic, so the z component is
+    dropped. `out_of_plane_distance` makes the discarded part visible.
     """
     return vec_location[0], vec_location[1]
 
 
 def out_of_plane_distance(massiveObject, reference=None):
-    """Abstand aus der Ekliptik heraus, in Metern.
+    """Distance out of the ecliptic, in metres.
 
-    Ohne `reference` gilt der Abstand zur Ekliptik selbst, sonst der zur
-    Ebene durch den Bezugskörper.
+    Without `reference` the distance to the ecliptic itself applies,
+    otherwise the distance to the plane through the reference body.
     """
     z = massiveObject.getLatestState().vec_location[2]
     if reference is not None:
@@ -33,11 +33,11 @@ def out_of_plane_distance(massiveObject, reference=None):
 
 
 def get_polar_coordinates(massiveObject1, massiveObject2):
-    """Kugelkoordinaten von Objekt 2 aus Sicht von Objekt 1.
+    """Spherical coordinates of object 2 as seen from object 1.
 
-    Liefert Abstand, Azimut in der Ekliptik und Elevation darüber. Die
-    Elevation ist die Grösse, die eine zweidimensionale Rechnung gar nicht
-    darstellen könnte.
+    Returns distance, azimuth in the ecliptic and elevation above it. The
+    elevation is the quantity a two-dimensional computation could not
+    represent at all.
     """
     vec_distance = (
         massiveObject2.getLatestState().vec_location

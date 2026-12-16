@@ -1,20 +1,20 @@
 {
   "name": "Chandrayaan-2",
-  "description": "Indische Mondmission, gestartet am 22. Juli 2019 mit einer LVM3-M1 vom Satish Dhawan Space Centre. Der Orbiter arbeitet bis heute; der Lander Vikram schlug am 6. September 2019 beim Abstiegsversuch auf der Mondoberflaeche auf.",
+  "description": "Indian lunar mission, launched on 22 July 2019 on an LVM3-M1 from the Satish Dhawan Space Centre. The orbiter is still operating today; the lander Vikram crashed onto the lunar surface during its descent attempt on 6 September 2019.",
   "epoch": "2019-07-22T10:00:00 TDB",
   "time_step": 60,
-  "source": "Startzustaende und Brennprofil aus JPL Horizons; siehe data/horizons_cache/",
+  "source": "Initial states and burn profile from JPL Horizons; see data/horizons_cache/",
   "provenance": {
-    "initial_state": "JPL Horizons, Chandrayaan-2 Orbiter (-152), Bahnloesung an DSN-Trackingdaten angepasst",
-    "frame": "Ekliptik J2000; Sun/Earth/Moon bezogen auf den Schwerpunkt des Sonnensystems, Chandrayaan-2 geozentrisch",
-    "maneuvers": "Zeitpunkte und Groessenordnung stammen aus der geflogenen Bahn (siehe detect_maneuvers.py); gesteuert wird aber nicht ueber das gemessene Delta-v, sondern ueber Zielbahnen. Jedes Manoever bestimmt sein Delta-v beim Zuenden aus dem Ist-Zustand. Die gemessenen Werte stehen als 'measured_delta_v' daneben.",
-    "targeting": "Die Ziel-Apogaeen der vier Bahnanhebungen stammen aus der realen Bahn. Das Ziel des trans-lunaren Einschusses ist dagegen gesucht (targeting.py): es liegt mit 479.873 km ueber dem real erreichten Apogaeum von 416.513 km, weil ein Manoever endlicher Dauer hinter der Rechnung fuer einen Momentanschub zurueckbleibt. Gesucht wurde auf die dichteste Mondannaeherung."
+    "initial_state": "JPL Horizons, Chandrayaan-2 orbiter (-152), orbit solution fitted to DSN tracking data",
+    "frame": "Ecliptic J2000; Sun/Earth/Moon relative to the solar-system barycentre, Chandrayaan-2 geocentric",
+    "maneuvers": "Times and magnitudes come from the flown trajectory (see detect_maneuvers.py); control, however, is not by the measured delta-v but by target orbits. Each manoeuvre determines its delta-v at ignition from the actual state. The measured values are kept alongside as 'measured_delta_v'.",
+    "targeting": "The target apogees of the four orbit raisings come from the real trajectory. The target of the trans-lunar injection, by contrast, is searched (targeting.py): at 479,873 km it sits above the actually reached apogee of 416,513 km, because a manoeuvre of finite duration falls short of the calculation for an impulsive burn. The search objective was the closest lunar approach."
   },
   "limitations": [
-    "Mit Zielsteuerung fliegt die Simulation nicht mehr die aufgezeichnete Mission nach, sondern eine eigene Mission zu denselben Zielbahnen. Das ist die uebliche Vorgehensweise, verschiebt aber die Aussage der Verifikation: sie prueft, ob das Modell eine Mission fliegen kann, nicht mehr, ob es eine gegebene Bahn nachrechnet.",
-    "Modelliert werden nur Sonne, Erde und Mond samt Erdabplattung J2. Nicht enthalten sind die uebrigen Planeten, Strahlungsdruck, Restatmosphaere und hoehere Terme des Erdschwerefelds.",
-    "Von 30 erkannten Manoevern sind 6 modelliert. Die uebrigen 24 sind Trimmbrenner von zusammen rund 158 m/s; sie halten die reale Bahn auf einem 145-182 km hoeheren Perigaeum.",
-    "Die erreichte Mondumlaufbahn ist mit 16.445 x 17.878 km deutlich weiter als die real erreichten 114 x 18.072 km. Der Einfang gelingt, die Feinabsenkung darauf ist nicht modelliert."
+    "With targeting, the simulation no longer replays the recorded mission; it flies its own mission to the same target orbits. That is the usual way to do it, but it shifts what the verification says: it checks whether the model can fly a mission, no longer whether it reproduces a given trajectory.",
+    "Only the Sun, the Earth and the Moon are modelled, including Earth's J2 oblateness. Not included are the remaining planets, radiation pressure, residual atmosphere and higher terms of Earth's gravity field.",
+    "Of 30 detected manoeuvres, 6 are modelled. The remaining 24 are trim burns of about 158 m/s in total; they keep the real trajectory on a perigee that is 145-182 km higher.",
+    "The achieved lunar orbit of 16,445 x 17,878 km is considerably wider than the actually achieved 114 x 18,072 km. The capture succeeds; the subsequent fine lowering is not modelled."
   ],
   "bodies": [
     {
@@ -38,7 +38,7 @@
         -0.31672060955035847,
         0.3817228227812172
       ],
-      "source": "JPL Horizons DE441, GM aus DE440"
+      "source": "JPL Horizons DE441, GM from DE440"
     },
     {
       "name": "Earth",
@@ -61,7 +61,7 @@
         14347.8485441883,
         -0.02652809112557719
       ],
-      "source": "JPL Horizons DE441, GM aus DE440",
+      "source": "JPL Horizons DE441, GM from DE440",
       "oblateness": {
         "j2": 0.00108262668,
         "equatorial_radius": 6378137.0,
@@ -70,7 +70,7 @@
           -0.3977772,
           0.9174821
         ],
-        "note": "Aequatorwulst der Erde. Im erdnahen Orbit die staerkste Stoerung ueberhaupt, rund 400-mal staerker als die dortige Mondanziehung. Die Polrichtung ist um die Ekliptikschiefe von 23,4393 Grad gegen die z-Achse gekippt."
+        "note": "Earth's equatorial bulge. In low Earth orbit the strongest perturbation of all, about 400 times stronger than the Moon's pull there. The pole direction is tilted against the z-axis by the obliquity of the ecliptic, 23.4393 degrees."
       }
     },
     {
@@ -94,7 +94,7 @@
         15315.97513772862,
         -25.29698057216567
       ],
-      "source": "JPL Horizons DE441, GM aus DE440"
+      "source": "JPL Horizons DE441, GM from DE440"
     },
     {
       "name": "Chandrayaan-2",
@@ -118,7 +118,7 @@
         -633.5082545648327
       ],
       "source": "JPL Horizons, Orbiter -152",
-      "note": "Startmasse des Verbunds laut Horizons: Orbiter 2379 kg, Lander Vikram 1471 kg, Rover Pragyan 27 kg. Geozentrisch angegeben, weil Horizons die Bahnloesung in diesem Bezug fuehrt; ueber die SSB-Kette entstuende ein konstanter Versatz von 116 km."
+      "note": "Launch mass of the stack according to Horizons: orbiter 2379 kg, lander Vikram 1471 kg, rover Pragyan 27 kg. Given geocentrically because Horizons carries the orbit solution in that frame; going through the SSB chain would introduce a constant offset of 116 km."
     }
   ],
   "maneuvers": [
@@ -126,7 +126,7 @@
       "body": "Chandrayaan-2",
       "duration": 1800.0,
       "detected_at": "2019-Jul-25 19:30",
-      "note": "EBN#2 Bahnanhebung Zuendet am Perigaeum statt nach der Uhr: dort bringt dasselbe Delta-v die meiste Energie ein.",
+      "note": "EBN#2 orbit raising. Fires at perigee rather than by the clock: there the same delta-v adds the most energy.",
       "relative_to": "Earth",
       "trigger": {
         "type": "periapsis",
@@ -142,7 +142,7 @@
       "body": "Chandrayaan-2",
       "duration": 1800.0,
       "detected_at": "2019-Jul-29 09:40",
-      "note": "EBN#3 Bahnanhebung Zuendet am Perigaeum statt nach der Uhr: dort bringt dasselbe Delta-v die meiste Energie ein.",
+      "note": "EBN#3 orbit raising. Fires at perigee rather than by the clock: there the same delta-v adds the most energy.",
       "relative_to": "Earth",
       "trigger": {
         "type": "periapsis",
@@ -158,7 +158,7 @@
       "body": "Chandrayaan-2",
       "duration": 1800.0,
       "detected_at": "2019-Aug-02 09:50",
-      "note": "EBN#4 Bahnanhebung Zuendet am Perigaeum statt nach der Uhr: dort bringt dasselbe Delta-v die meiste Energie ein.",
+      "note": "EBN#4 orbit raising. Fires at perigee rather than by the clock: there the same delta-v adds the most energy.",
       "relative_to": "Earth",
       "trigger": {
         "type": "periapsis",
@@ -174,7 +174,7 @@
       "body": "Chandrayaan-2",
       "duration": 1800.0,
       "detected_at": "2019-Aug-06 09:30",
-      "note": "EBN#5 Bahnanhebung Zuendet am Perigaeum statt nach der Uhr: dort bringt dasselbe Delta-v die meiste Energie ein.",
+      "note": "EBN#5 orbit raising. Fires at perigee rather than by the clock: there the same delta-v adds the most energy.",
       "relative_to": "Earth",
       "trigger": {
         "type": "periapsis",
@@ -190,7 +190,7 @@
       "body": "Chandrayaan-2",
       "duration": 1800.0,
       "detected_at": "2019-Aug-13 20:50",
-      "note": "Trans-lunarer Einschuss (TLI) Zuendet am Perigaeum statt nach der Uhr: dort bringt dasselbe Delta-v die meiste Energie ein.",
+      "note": "Trans-lunar injection (TLI). Fires at perigee rather than by the clock: there the same delta-v adds the most energy.",
       "relative_to": "Earth",
       "trigger": {
         "type": "periapsis",
@@ -201,13 +201,13 @@
       "measured_delta_v": 148.678,
       "target_apoapsis": 479872623.0,
       "target_reference": "Earth",
-      "target_source": "Aus einer Zielsuche auf die dichteste Mondannäherung, nicht aus der geflogenen Bahn gemessen -- siehe targeting.py"
+      "target_source": "From a target search for the closest lunar approach, not measured from the flown trajectory -- see targeting.py"
     },
     {
       "body": "Chandrayaan-2",
       "duration": 2400.0,
       "detected_at": "2019-Aug-20 03:30",
-      "note": "Mondorbit-Einschuss. Zuendet am mondnaechsten Punkt und bremst auf eine gebundene Bahn mit 18.072 km Apoapsis -- der real erreichte Wert. Das Delta-v wird zur Zuendzeit aus dem Ist-Zustand bestimmt und ist negativ, der Schub also bremsend.",
+      "note": "Lunar orbit insertion. Fires at the point closest to the Moon and brakes into a bound orbit with an apoapsis of 18,072 km -- the actually achieved value. The delta-v is determined at ignition from the actual state and is negative, so the thrust brakes.",
       "relative_to": "Moon",
       "measured_delta_v": 233.624,
       "trigger": {
@@ -221,7 +221,7 @@
   ],
   "milestones": [
     {
-      "name": "Mondeinfang",
+      "name": "Lunar capture",
       "date": "2019-08-20",
       "time": 2484000,
       "body": "Chandrayaan-2",
@@ -229,7 +229,7 @@
       "expected_distance": 17000000.0,
       "tolerance": 6000000.0,
       "status": "verified",
-      "note": "Die Sonde muss in eine gebundene Mondumlaufbahn einschwenken. Real war es eine Bahn von 114 x 18.072 km; die Simulation erreicht 16.445 x 17.878 km. Geprueft wird der Einfang, nicht die genaue Bahnhoehe.",
+      "note": "The probe must swing into a bound lunar orbit. The real orbit was 114 x 18,072 km; the simulation reaches 16,445 x 17,878 km. What is checked is the capture, not the exact orbit size.",
       "source": "https://en.wikipedia.org/wiki/Chandrayaan-2"
     }
   ]

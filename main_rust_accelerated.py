@@ -5,52 +5,52 @@ import pygame
 
 from data.celestial_objects import get_massive_objects
 
-# Import der modularen Komponenten
+# Import modular components
 from data.constants import HEIGHT, WIDTH
 from rendering.renderer import pygame_draw
 
-# Import des Rust-Kernels
+# Import the Rust kernel
 from rust_integration import PerformanceBenchmark, RustAcceleratedIntegrator
 
 
 def main():
-    """Hauptfunktion der Rust-beschleunigten Orbital-Simulation"""
+    """Main function of the Rust-accelerated orbital simulation"""
     # initialize the pygame module
     pygame.init()
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
     running = True
 
-    # zoom = (10**-9) / 0.85 / 0.85 / 0.85 / 0.85 / 0.85 / 0.85 # Fokus Sun
-    zoom = 10**-6  # Fokus Erde
+    # zoom = (10**-9) / 0.85 / 0.85 / 0.85 / 0.85 / 0.85 / 0.85 # Focus Sun
+    zoom = 10**-6  # Focus Earth
     zoom = (
         (10**-6) / 1.2 / 1.2 / 1.2 / 1.2 / 1.2 / 1.2 / 1.2 / 1.2 / 1.2 / 1.2 / 1.2 / 1.2
-    )  # Fokus Chandrayaan-2
+    )  # Focus Chandrayaan-2
     scroll_x = 0
     scroll_y = 0
     keysPressed = defaultdict(bool)
 
     list_massiveobjects = get_massive_objects()
 
-    # Nicht 'time' nennen -- das verdeckt sonst das gleichnamige Modul
+    # Don't call it 'time' -- that would shadow the module of the same name
     simulation_time = 0
     time_step = 60
 
-    # Initialisiere Rust-beschleunigten Integrator
+    # Initialize the Rust-accelerated integrator
     integrator = RustAcceleratedIntegrator(use_rust=True)
 
-    # Performance-Monitoring
+    # Performance monitoring
     frame_count = 0
     last_fps_time = time.time()
     fps = 0
 
-    print("🚀 Rust-beschleunigte Orbital-Simulation gestartet!")
-    print("   Drücke 'b' für Performance-Benchmark")
-    print("   Drücke 'r' für Rust/Python-Umschaltung")
+    print("🚀 Rust-accelerated orbital simulation started!")
+    print("   Press 'b' for a performance benchmark")
+    print("   Press 'r' to switch between Rust and Python")
 
     while running:
         frame_count += 1
 
-        # Berechne neue Zustände für alle Objekte mit Rust-Kernel
+        # Compute new states for all objects with the Rust kernel
         integrator.calculate_states_batch(
             list_massiveobjects, time_step, simulation_time
         )
@@ -87,61 +87,61 @@ def main():
             scroll_x -= 10
             screen.fill((0, 0, 0))
 
-        # Neue Tasten für Rust-Features
+        # New keys for Rust features
         if keysPressed[pygame.K_b]:
-            print("\n🔬 Führe Performance-Benchmark durch...")
+            print("\n🔬 Running performance benchmark...")
             benchmark = PerformanceBenchmark()
             benchmark.benchmark_simulation(list_massiveobjects, time_steps=1000)
-            keysPressed[pygame.K_b] = False  # Verhindere wiederholte Ausführung
+            keysPressed[pygame.K_b] = False  # Prevent repeated execution
 
         if keysPressed[pygame.K_r]:
             integrator.use_rust = not integrator.use_rust
             print(
-                f"🔄 Integrator umgeschaltet: {'Rust' if integrator.use_rust else 'Python'}"
+                f"🔄 Integrator switched to: {'Rust' if integrator.use_rust else 'Python'}"
             )
-            keysPressed[pygame.K_r] = False  # Verhindere wiederholte Ausführung
+            keysPressed[pygame.K_r] = False  # Prevent repeated execution
 
         # Rendering
         pygame_draw(
             list_massiveobjects, screen, zoom, scroll_x, scroll_y, simulation_time
         )
 
-        # FPS-Berechnung
+        # FPS calculation
         current_time = time.time()
-        if current_time - last_fps_time >= 1.0:  # Jede Sekunde
+        if current_time - last_fps_time >= 1.0:  # Every second
             fps = frame_count / (current_time - last_fps_time)
             frame_count = 0
             last_fps_time = current_time
 
-            # Zeige Performance-Info in der Konsole
+            # Show performance info in the console
             integrator_type = "Rust" if integrator.use_rust else "Python"
             print(
-                f"📊 FPS: {fps:.1f} | Integrator: {integrator_type} | Zeit: {simulation_time / 3600:.2f}h"
+                f"📊 FPS: {fps:.1f} | Integrator: {integrator_type} | Time: {simulation_time / 3600:.2f}h"
             )
 
 
 def benchmark_mode():
-    """Dedizierter Benchmark-Modus"""
-    print("🔬 Performance-Benchmark-Modus")
+    """Dedicated benchmark mode"""
+    print("🔬 Performance benchmark mode")
     print("=" * 50)
 
-    # Lade Objekte
+    # Load objects
     list_massiveobjects = get_massive_objects()
 
-    # Führe verschiedene Benchmarks durch
+    # Run the different benchmarks
     benchmark = PerformanceBenchmark()
 
-    print("\n📊 Benchmark 1: Standard-Simulation (1000 Schritte)")
+    print("\n📊 Benchmark 1: standard simulation (1000 steps)")
     benchmark.benchmark_simulation(list_massiveobjects, time_steps=1000)
 
-    print("\n📊 Benchmark 2: Lange Simulation (10000 Schritte)")
+    print("\n📊 Benchmark 2: long simulation (10000 steps)")
     benchmark.benchmark_simulation(list_massiveobjects, time_steps=10000)
 
-    print("\n📊 Benchmark 3: Hohe Frequenz (10000 Schritte, 1s Zeitschritt)")
+    print("\n📊 Benchmark 3: high frequency (10000 steps, 1s time step)")
     benchmark.benchmark_simulation(list_massiveobjects, time_steps=10000, time_step=1.0)
 
-    print("\n✅ Benchmark abgeschlossen!")
-    print("   Verwende 'python main_rust_accelerated.py' für die normale Simulation")
+    print("\n✅ Benchmark finished!")
+    print("   Use 'python main_rust_accelerated.py' for the normal simulation")
 
 
 if __name__ == "__main__":

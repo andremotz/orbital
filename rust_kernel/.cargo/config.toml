@@ -1,6 +1,6 @@
-# Python-Extensions dürfen auf macOS nicht gegen libpython linken; die Symbole
-# löst erst der Interpreter beim Laden auf. Ohne diese Flags bricht der Linker
-# mit "symbol(s) not found" ab.
+# On macOS, Python extensions must not link against libpython; the symbols
+# are only resolved by the interpreter at load time. Without these flags the
+# linker aborts with "symbol(s) not found".
 [target.aarch64-apple-darwin]
 rustflags = ["-C", "link-arg=-undefined", "-C", "link-arg=dynamic_lookup"]
 

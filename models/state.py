@@ -1,5 +1,5 @@
 class State:
-    """Klasse repräsentiert einen Zustand eines Körpers"""
+    """Class representing the state of a body"""
 
     def __init__(self, vec_velocity, vec_location):
         self.vec_velocity = vec_velocity

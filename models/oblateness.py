@@ -2,13 +2,13 @@ import math
 
 import numpy as np
 
-# Schiefe der Ekliptik zu J2000: der Winkel zwischen Erdachse und der
-# Normalen der Erdbahnebene.
+# Obliquity of the ecliptic at J2000: the angle between the Earth's axis and
+# the normal of the Earth's orbital plane.
 OBLIQUITY_J2000 = math.radians(23.4392911)
 
-# Erdachse in ekliptikalen Koordinaten. Die Simulation rechnet in der
-# Ekliptik, die Abplattung liegt aber um die Rotationsachse -- ohne diese
-# Drehung säße der Äquatorwulst in der falschen Ebene.
+# Earth's axis in ecliptic coordinates. The simulation works in the ecliptic,
+# but the oblateness lies about the rotation axis -- without this rotation
+# the equatorial bulge would sit in the wrong plane.
 EARTH_POLE_ECLIPTIC = np.array(
     [
         0.0,
@@ -17,16 +17,16 @@ EARTH_POLE_ECLIPTIC = np.array(
     ]
 )
 
-# Zweiter zonaler Koeffizient und Äquatorradius der Erde (WGS 84 / EGM96)
+# Second zonal coefficient and equatorial radius of the Earth (WGS 84 / EGM96)
 EARTH_J2 = 1.08262668e-3
 EARTH_EQUATORIAL_RADIUS = 6.378137e6
 
 
 class Oblateness:
-    """Abplattung eines Körpers, beschrieben über den Koeffizienten J2.
+    """Oblateness of a body, described by the coefficient J2.
 
-    `pole` ist die Rotationsachse als Einheitsvektor im Bezugssystem der
-    Simulation, also in der Ekliptik.
+    `pole` is the rotation axis as a unit vector in the reference frame of
+    the simulation, i.e. in the ecliptic.
     """
 
     def __init__(self, j2, equatorial_radius, pole):
@@ -36,7 +36,7 @@ class Oblateness:
         pole = np.asarray(pole, dtype=float)
         magnitude = np.linalg.norm(pole)
         if magnitude == 0.0:
-            raise ValueError("Polrichtung darf nicht der Nullvektor sein")
+            raise ValueError("Pole direction must not be the zero vector")
         self.pole = pole / magnitude
 
     @classmethod

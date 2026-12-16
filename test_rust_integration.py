@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Test-Script für die Rust-Integration
-Testet die Funktionalität ohne vollständige Simulation
+Test script for the Rust integration
+Tests the functionality without a full simulation
 """
 
 import os
@@ -10,13 +10,13 @@ import time
 
 import numpy as np
 
-# Füge den aktuellen Pfad hinzu
+# Add the current path
 sys.path.insert(0, os.path.dirname(__file__))
 
 
 def test_rust_import():
-    """Testet ob der Rust-Kernel importiert werden kann"""
-    print("🧪 Teste Rust-Kernel Import...")
+    """Tests whether the Rust kernel can be imported"""
+    print("🧪 Testing Rust kernel import...")
 
     try:
         from rust_integration import (  # noqa: F401 -- availability probe
@@ -24,115 +24,115 @@ def test_rust_import():
             RustAcceleratedIntegrator,
         )
 
-        print("✅ Rust-Integration erfolgreich importiert")
+        print("✅ Rust integration imported successfully")
         return True
     except ImportError as e:
-        print(f"❌ Import fehlgeschlagen: {e}")
-        print("   Stelle sicher, dass der Rust-Kernel kompiliert ist:")
+        print(f"❌ Import failed: {e}")
+        print("   Make sure the Rust kernel is compiled:")
         print("   ./build_rust_kernel.sh")
         return False
 
 
 def test_integrator_creation():
-    """Testet die Erstellung des Integrators"""
-    print("\n🧪 Teste Integrator-Erstellung...")
+    """Tests the creation of the integrator"""
+    print("\n🧪 Testing integrator creation...")
 
     try:
         from rust_integration import RustAcceleratedIntegrator
 
-        # Teste beide Modi
+        # Test both modes
         rust_integrator = RustAcceleratedIntegrator(use_rust=True)
         RustAcceleratedIntegrator(use_rust=False)
 
-        print("✅ Integratoren erfolgreich erstellt")
+        print("✅ Integrators created successfully")
         print(
-            f"   Rust-Integrator: {'Verfügbar' if rust_integrator.use_rust else 'Nicht verfügbar'}"
+            f"   Rust integrator: {'Available' if rust_integrator.use_rust else 'Not available'}"
         )
-        print("   Python-Integrator: Verfügbar")
+        print("   Python integrator: Available")
         return True
     except Exception as e:
-        print(f"❌ Integrator-Erstellung fehlgeschlagen: {e}")
+        print(f"❌ Integrator creation failed: {e}")
         return False
 
 
 def test_benchmark_creation():
-    """Testet die Erstellung des Benchmarks"""
-    print("\n🧪 Teste Benchmark-Erstellung...")
+    """Tests the creation of the benchmark"""
+    print("\n🧪 Testing benchmark creation...")
 
     try:
         from rust_integration import PerformanceBenchmark
 
         PerformanceBenchmark()
-        print("✅ Benchmark erfolgreich erstellt")
+        print("✅ Benchmark created successfully")
         return True
     except Exception as e:
-        print(f"❌ Benchmark-Erstellung fehlgeschlagen: {e}")
+        print(f"❌ Benchmark creation failed: {e}")
         return False
 
 
 def test_simulation_data():
-    """Testet ob Simulationsdaten geladen werden können"""
-    print("\n🧪 Teste Simulationsdaten...")
+    """Tests whether the simulation data can be loaded"""
+    print("\n🧪 Testing simulation data...")
 
     try:
         from data.celestial_objects import get_massive_objects
 
         objects = get_massive_objects()
-        print(f"✅ {len(objects)} Himmelskörper geladen:")
+        print(f"✅ {len(objects)} celestial bodies loaded:")
 
         for i, obj in enumerate(objects):
             state = obj.getLatestState()
             print(
-                f"   {i + 1}. {obj.name}: Masse={obj.mass:.2e}kg, Position=({state.vec_location[0]:.2e}, {state.vec_location[1]:.2e})"
+                f"   {i + 1}. {obj.name}: mass={obj.mass:.2e}kg, position=({state.vec_location[0]:.2e}, {state.vec_location[1]:.2e})"
             )
 
         return True
     except Exception as e:
-        print(f"❌ Simulationsdaten-Ladung fehlgeschlagen: {e}")
+        print(f"❌ Loading simulation data failed: {e}")
         return False
 
 
 def test_rust_kernel_direct():
-    """Testet den Rust-Kernel direkt (falls verfügbar)"""
-    print("\n🧪 Teste Rust-Kernel direkt...")
+    """Tests the Rust kernel directly (if available)"""
+    print("\n🧪 Testing Rust kernel directly...")
 
     try:
         import orbital_rust_kernel
 
-        # Erstelle Testdaten
-        # Der Kernel erwartet GM, nicht die Masse -- siehe data/constants.py
+        # Create test data
+        # The kernel expects GM, not the mass -- see data/constants.py
         mus = np.array([1.32712440041279419e20, 3.98600435507e14], dtype=np.float64)
-        # Zustände sind dreikomponentig: [x, y, z]
+        # States have three components: [x, y, z]
         positions = np.array([[0.0, 0.0, 0.0], [1.496e11, 0.0, 0.0]], dtype=np.float64)
         velocities = np.array([[0.0, 0.0, 0.0], [0.0, 29780.0, 0.0]], dtype=np.float64)
-        # Manöver-Schub in m/s^2, hier für beide Körper null
+        # Manoeuvre thrust in m/s^2, zero for both bodies here
         thrust = np.zeros((2, 3), dtype=np.float64)
-        # Beide Körper als Kugel gerechnet: j2 = 0 schaltet die Abplattung ab
+        # Both bodies treated as spheres: j2 = 0 switches oblateness off
         j2 = np.zeros(2, dtype=np.float64)
         equatorial_radii = np.zeros(2, dtype=np.float64)
         poles = np.zeros((2, 3), dtype=np.float64)
         time_step = 60.0
 
-        # Führe RK4-Berechnung aus
+        # Run the RK4 calculation
         new_positions, new_velocities = orbital_rust_kernel.rk4_step_python(
             mus, positions, velocities, thrust, j2, equatorial_radii, poles, time_step
         )
 
-        print("✅ Rust-Kernel funktioniert!")
-        print(f"   Neue Positionen: {new_positions}")
-        print(f"   Neue Geschwindigkeiten: {new_velocities}")
+        print("✅ Rust kernel works!")
+        print(f"   New positions: {new_positions}")
+        print(f"   New velocities: {new_velocities}")
         return True
     except ImportError:
-        print("⚠️  Rust-Kernel nicht verfügbar (nicht kompiliert)")
+        print("⚠️  Rust kernel not available (not compiled)")
         return False
     except Exception as e:
-        print(f"❌ Rust-Kernel-Test fehlgeschlagen: {e}")
+        print(f"❌ Rust kernel test failed: {e}")
         return False
 
 
 def run_performance_test():
-    """Führt einen einfachen Performance-Test durch"""
-    print("\n🧪 Führe Performance-Test durch...")
+    """Runs a simple performance test"""
+    print("\n🧪 Running performance test...")
 
     try:
         from data.celestial_objects import get_massive_objects
@@ -141,7 +141,7 @@ def run_performance_test():
         objects = get_massive_objects()
         integrator = RustAcceleratedIntegrator(use_rust=True)
 
-        # Teste 100 Schritte
+        # Test 100 steps
         start_time = time.time()
         for _ in range(100):
             integrator.calculate_states_batch(objects, 60.0)
@@ -150,28 +150,28 @@ def run_performance_test():
         duration = end_time - start_time
         steps_per_second = 100 / duration
 
-        print("✅ Performance-Test abgeschlossen")
-        print(f"   100 Schritte in {duration:.3f}s")
-        print(f"   {steps_per_second:.1f} Schritte/Sekunde")
+        print("✅ Performance test completed")
+        print(f"   100 steps in {duration:.3f}s")
+        print(f"   {steps_per_second:.1f} steps/second")
 
         return True
     except Exception as e:
-        print(f"❌ Performance-Test fehlgeschlagen: {e}")
+        print(f"❌ Performance test failed: {e}")
         return False
 
 
 def main():
-    """Hauptfunktion für alle Tests"""
-    print("🚀 Rust-Integration Test Suite")
+    """Main function for all tests"""
+    print("🚀 Rust integration test suite")
     print("=" * 50)
 
     tests = [
-        ("Rust-Import", test_rust_import),
-        ("Integrator-Erstellung", test_integrator_creation),
-        ("Benchmark-Erstellung", test_benchmark_creation),
-        ("Simulationsdaten", test_simulation_data),
-        ("Rust-Kernel direkt", test_rust_kernel_direct),
-        ("Performance-Test", run_performance_test),
+        ("Rust import", test_rust_import),
+        ("Integrator creation", test_integrator_creation),
+        ("Benchmark creation", test_benchmark_creation),
+        ("Simulation data", test_simulation_data),
+        ("Rust kernel direct", test_rust_kernel_direct),
+        ("Performance test", run_performance_test),
     ]
 
     results = []
@@ -181,12 +181,12 @@ def main():
             result = test_func()
             results.append((test_name, result))
         except Exception as e:
-            print(f"❌ {test_name} fehlgeschlagen mit Exception: {e}")
+            print(f"❌ {test_name} failed with exception: {e}")
             results.append((test_name, False))
 
-    # Zusammenfassung
+    # Summary
     print("\n" + "=" * 50)
-    print("📊 Test-Zusammenfassung:")
+    print("📊 Test summary:")
 
     passed = 0
     for test_name, result in results:
@@ -195,18 +195,18 @@ def main():
         if result:
             passed += 1
 
-    print(f"\nErgebnis: {passed}/{len(results)} Tests bestanden")
+    print(f"\nResult: {passed}/{len(results)} tests passed")
 
     if passed == len(results):
-        print("🎉 Alle Tests bestanden! Rust-Integration ist bereit.")
+        print("🎉 All tests passed! The Rust integration is ready.")
     else:
-        print("⚠️  Einige Tests fehlgeschlagen. Prüfe die Fehlermeldungen oben.")
-        print("\n🔧 Nächste Schritte:")
+        print("⚠️  Some tests failed. Check the error messages above.")
+        print("\n🔧 Next steps:")
         print(
-            "   1. Installiere Rust: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
+            "   1. Install Rust: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
         )
-        print("   2. Kompiliere Kernel: ./build_rust_kernel.sh")
-        print("   3. Führe Tests erneut aus: python test_rust_integration.py")
+        print("   2. Compile the kernel: ./build_rust_kernel.sh")
+        print("   3. Run the tests again: python test_rust_integration.py")
 
 
 if __name__ == "__main__":

@@ -1,20 +1,20 @@
-"""Sucht Manöverziele, mit denen eine Mission ihr Reiseziel trifft.
+"""Searches for manoeuvre targets with which a mission hits its destination.
 
-Ein Ziel-Apogäum aus der geflogenen Bahn zu übernehmen genügt nicht, um den
-Mond zu erreichen. Zum einen brennt ein Manöver über eine endliche Dauer und
-bleibt dadurch hinter der Rechnung für einen Momentanschub zurück; zum anderen
-ist die Bahnhöhe nur die halbe Aufgabe. Die Sonde muss ankommen, *wenn der
-Mond dort ist* -- Apogäum und Phasenlage sind zwei verschiedene Dinge, und ein
-Modell, das nicht auf den Meter genau rechnet, verfehlt die zweite.
+Adopting a target apogee from the flown trajectory is not enough to reach the
+Moon. For one thing, a manoeuvre burns over a finite duration and therefore
+falls short of the computation for an instantaneous impulse; for another, the
+orbital altitude is only half the task. The probe has to arrive *when the
+Moon is there* -- apogee and phasing are two different things, and a model
+that does not compute to the metre misses the second.
 
-Deshalb wird das Ziel gesucht statt übernommen: das Apogäum des trans-lunaren
-Einschusses wird variiert, bis die dichteste Annäherung an den Mond so klein
-wie möglich ist. Das ist dasselbe, was eine Missionsplanung tut, nur mit
-weniger Parametern.
+That is why the target is searched for rather than adopted: the apogee of the
+trans-lunar injection is varied until the closest approach to the Moon is as
+small as possible. This is the same thing mission planning does, just with
+fewer parameters.
 
-Aufruf:
-    python targeting.py chandrayaan2            # sucht und zeigt das Ergebnis
-    python targeting.py chandrayaan2 --apply    # schreibt es ins Szenario
+Usage:
+    python targeting.py chandrayaan2            # search and show the result
+    python targeting.py chandrayaan2 --apply    # write it into the scenario
 """
 
 import argparse
@@ -27,20 +27,20 @@ import numpy as np
 from data.scenario import SCENARIO_DIR, load_named_scenario
 from rust_integration import RustAcceleratedIntegrator
 
-# Ausserhalb dieses Abstands gilt ein Lauf als Fehlflug. Der Wert liegt weit
-# über der Hill-Sphäre des Mondes von 61.524 km, damit die Suche auch aus
-# einem schlechten Startpunkt heraus noch ein Gefälle sieht.
+# Beyond this distance a run counts as a miss. The value lies far above the
+# Moon's Hill sphere of 61,524 km, so that the search still sees a gradient
+# even from a bad starting point.
 MISS_PENALTY = 1.0e9
 
 
 def closest_approach(
     scenario_name, target_apoapsis, maneuver_index, until, time_step=60.0, chaser="Moon"
 ):
-    """Dichteste Annäherung an `chaser`, wenn das Manöver dieses Ziel bekommt.
+    """Closest approach to `chaser` when the manoeuvre is given this target.
 
-    Das Szenario wird für jeden Aufruf frisch geladen -- Manöver merken sich
-    ihren Zündzeitpunkt und das aufgelöste Delta-v, ein zweiter Lauf auf
-    denselben Objekten liefe also mit den Werten des ersten.
+    The scenario is loaded fresh for every call -- manoeuvres remember their
+    ignition time and the resolved delta-v, so a second run on the same
+    objects would run with the values of the first.
     """
     scenario = load_named_scenario(scenario_name)
     integrator = RustAcceleratedIntegrator(use_rust=True)
@@ -49,9 +49,9 @@ def closest_approach(
     target = scenario.body(chaser)
     probe.list_maneuvers[maneuver_index].target_apoapsis = float(target_apoapsis)
 
-    # Manöver nach dem gesuchten abschalten: sie sind auf eine Bahn ausgelegt,
-    # die es in diesem Zwischenstand noch nicht gibt, und würden die Suche
-    # verfälschen.
+    # Disable the manoeuvres after the one being solved: they are designed
+    # for an orbit that does not yet exist in this intermediate state, and
+    # they would distort the search.
     for maneuver in probe.list_maneuvers[maneuver_index + 1 :]:
         maneuver.time_duration = 1e-9
         maneuver.delta_v = 0.0
@@ -75,19 +75,19 @@ def closest_approach(
             smallest, moment = separation, elapsed
 
         if separation < target.radius:
-            # Aufschlag: näher geht nicht, und weiterrechnen wäre unphysikalisch
+            # Impact: it cannot get any closer, and continuing would be unphysical
             break
 
     return smallest, moment
 
 
 def solve(scenario_name, maneuver_index, bounds, until, samples=13, tolerance=1.0e6):
-    """Sucht das Ziel-Apogäum mit der dichtesten Mondannäherung.
+    """Searches for the target apogee with the closest lunar approach.
 
-    Erst ein grobes Raster, dann eine Verfeinerung um den besten Punkt. Das
-    Raster ist nicht Bequemlichkeit: die Zielgrösse hat mehrere lokale Minima,
-    weil jeder Vorbeiflug an einer anderen Mondposition eines ist. Ein
-    Verfahren, das nur bergab läuft, bliebe im erstbesten hängen.
+    First a coarse grid, then a refinement around the best point. The grid is
+    not convenience: the objective has several local minima, because every
+    flyby past a different Moon position is one. A method that only runs
+    downhill would get stuck in the first one it finds.
     """
     from scipy.optimize import minimize_scalar
 
@@ -95,7 +95,7 @@ def solve(scenario_name, maneuver_index, bounds, until, samples=13, tolerance=1.
     grid = np.linspace(lower, upper, samples)
 
     print(
-        f"  Raster über {samples} Werte von {lower / 1e3:,.0f} bis "
+        f"  Grid over {samples} values from {lower / 1e3:,.0f} to "
         f"{upper / 1e3:,.0f} km:"
     )
     scores = []
@@ -104,7 +104,7 @@ def solve(scenario_name, maneuver_index, bounds, until, samples=13, tolerance=1.
         scores.append(distance)
         print(
             f"    ra = {value / 1e3:>9,.0f} km  ->  {distance / 1e3:>10,.0f} km "
-            f"bei Tag {moment / 86400:5.2f}",
+            f"at day {moment / 86400:5.2f}",
             flush=True,
         )
 
@@ -112,7 +112,7 @@ def solve(scenario_name, maneuver_index, bounds, until, samples=13, tolerance=1.
     left = grid[max(0, best - 1)]
     right = grid[min(len(grid) - 1, best + 1)]
     print(
-        f"  bestes Rasterfeld: {grid[best] / 1e3:,.0f} km, verfeinere in "
+        f"  best grid cell: {grid[best] / 1e3:,.0f} km, refining in "
         f"[{left / 1e3:,.0f}, {right / 1e3:,.0f}] km"
     )
 
@@ -129,15 +129,15 @@ def solve(scenario_name, maneuver_index, bounds, until, samples=13, tolerance=1.
 
 
 def _probe(scenario):
-    """Der Körper, der Manöver ausführt -- das Raumfahrzeug."""
+    """The body that performs manoeuvres -- the spacecraft."""
     for body in scenario.bodies:
         if body.list_maneuvers:
             return body
-    raise ValueError("Kein Körper mit Manövern im Szenario")
+    raise ValueError("No body with manoeuvres in the scenario")
 
 
 def apply_to_scenario(scenario_name, maneuver_index, target_apoapsis, note):
-    """Schreibt das gefundene Ziel in die Szenario-Datei."""
+    """Writes the target found into the scenario file."""
     path = os.path.join(SCENARIO_DIR, f"{scenario_name}.json")
     with open(path, encoding="utf-8") as handle:
         raw = json.load(handle)
@@ -149,7 +149,7 @@ def apply_to_scenario(scenario_name, maneuver_index, target_apoapsis, note):
     with open(path, "w", encoding="utf-8") as handle:
         json.dump(raw, handle, indent=2, ensure_ascii=False)
         handle.write("\n")
-    print(f"  Ziel in {path} eingetragen")
+    print(f"  Target written to {path}")
 
 
 def main(argv=None):
@@ -159,7 +159,7 @@ def main(argv=None):
         "--maneuver",
         type=int,
         default=4,
-        help="Index des zu lösenden Manövers (Vorgabe: TLI)",
+        help="Index of the manoeuvre to solve (default: TLI)",
     )
     parser.add_argument("--lower", type=float, default=3.8e8)
     parser.add_argument("--upper", type=float, default=6.0e8)
@@ -167,30 +167,30 @@ def main(argv=None):
         "--until",
         type=float,
         default=2.9e6,
-        help="Wie weit gerechnet wird, in Sekunden",
+        help="How far to propagate, in seconds",
     )
     parser.add_argument(
-        "--apply", action="store_true", help="Ergebnis ins Szenario schreiben"
+        "--apply", action="store_true", help="Write the result into the scenario"
     )
     args = parser.parse_args(argv)
 
-    print(f"Zielsuche für {args.scenario}, Manöver {args.maneuver}:")
+    print(f"Target search for {args.scenario}, manoeuvre {args.maneuver}:")
     target, distance, moment = solve(
         args.scenario, args.maneuver, (args.lower, args.upper), args.until
     )
 
     print()
-    print(f"  Ziel-Apogäum      {target / 1e3:,.0f} km")
-    print(f"  Mondannäherung    {distance / 1e3:,.0f} km bei Tag {moment / 86400:.2f}")
-    print("  Hill-Radius Mond  61,524 km")
+    print(f"  Target apogee     {target / 1e3:,.0f} km")
+    print(f"  Lunar approach    {distance / 1e3:,.0f} km at day {moment / 86400:.2f}")
+    print("  Moon Hill radius  61,524 km")
 
     if args.apply:
         apply_to_scenario(
             args.scenario,
             args.maneuver,
             target,
-            "Aus einer Zielsuche auf die dichteste Mondannäherung, nicht aus "
-            "der geflogenen Bahn gemessen -- siehe targeting.py",
+            "From a target search for the closest lunar approach, not measured "
+            "from the flown trajectory -- see targeting.py",
         )
     return 0
 

@@ -1,34 +1,35 @@
-//! Rust-Kernel für die RK4-Integration der Orbital-Simulation.
+//! Rust kernel for the RK4 integration of the orbital simulation.
 //!
-//! Die Semantik ist bewusst identisch zu `physics/integrator.py`: alle Körper
-//! werden gemeinsam durch die vier RK4-Stufen gezogen, Beschleunigungen sind
-//! echte SI-Werte in m/s^2, und der Manöver-Schub geht als konstante
-//! Zusatzbeschleunigung über den gesamten Schritt ein. Weicht eine der beiden
-//! Implementierungen ab, schlägt `tests/test_rust_parity.py` fehl.
+//! The semantics are deliberately identical to `physics/integrator.py`: all
+//! bodies are pulled through the four RK4 stages together, accelerations are
+//! real SI values in m/s^2, and manoeuvre thrust enters as a constant
+//! additional acceleration over the whole step. If either of the two
+//! implementations diverges, `tests/test_rust_parity.py` fails.
 
 use numpy::{PyArray1, PyArray2, PyArrayMethods, PyUntypedArrayMethods};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 
-/// Komponenten je Zustandsvektor. Muss mit `DIMENSIONS` in
-/// `data/constants.py` übereinstimmen.
+/// Components per state vector. Must match `DIMENSIONS` in
+/// `data/constants.py`.
 const DIMENSIONS: usize = 3;
 
-/// Abplattung eines Körpers: Koeffizient J2, Äquatorradius und Polrichtung.
+/// Oblateness of a body: coefficient J2, equatorial radius and pole direction.
 ///
-/// Die Polrichtung ist ein Einheitsvektor im Bezugssystem der Simulation.
-/// Ein `j2` von null schaltet den Beitrag ab.
+/// The pole direction is a unit vector in the simulation's frame of
+/// reference. A `j2` of zero switches the contribution off.
 pub struct Oblateness {
     pub j2: f64,
     pub equatorial_radius: f64,
     pub pole: [f64; DIMENSIONS],
 }
 
-/// Gravitative Beschleunigung aller Körper in m/s^2.
+/// Gravitational acceleration of all bodies in m/s^2.
 ///
-/// `positions` und das Ergebnis sind flach als [x0, y0, z0, x1, y1, z1, ...]
-/// abgelegt. `mus` sind die Standard-Gravitationsparameter GM, nicht Massen.
-/// Der Schub wird direkt aufaddiert, damit die Stufen ihn mitführen.
+/// `positions` and the result are laid out flat as
+/// [x0, y0, z0, x1, y1, z1, ...]. `mus` are the standard gravitational
+/// parameters GM, not masses. The thrust is added in directly, so the
+/// stages carry it along.
 fn accelerations(
     positions: &[f64],
     mus: &[f64],
@@ -42,8 +43,8 @@ fn accelerations(
     let mut delta = [0.0; DIMENSIONS];
 
     for i in 0..n {
-        // Nur die obere Dreiecksmatrix auswerten und Newtons drittes Gesetz
-        // ausnutzen -- halbiert die Anzahl der Wurzelberechnungen.
+        // Evaluate only the upper triangular matrix and exploit Newton's
+        // third law -- halves the number of square-root computations.
         for j in (i + 1)..n {
             let mut distance_squared = 0.0;
             for axis in 0..DIMENSIONS {
@@ -70,11 +71,12 @@ fn accelerations(
     add_oblateness(positions, mus, oblateness, out);
 }
 
-/// Zusatzbeschleunigung durch die Äquatorwulst abgeplatteter Körper.
+/// Additional acceleration from the equatorial bulge of oblate bodies.
 ///
-/// Die Wulst liegt um die Rotationsachse, die im Bezugssystem der Simulation
-/// im Allgemeinen nicht mit der z-Achse zusammenfällt. Deshalb wird der
-/// Abstandsvektor in Anteile längs und quer zur Polachse zerlegt.
+/// The bulge lies around the rotation axis, which in the simulation's frame
+/// of reference generally does not coincide with the z-axis. The separation
+/// vector is therefore decomposed into components along and across the
+/// polar axis.
 fn add_oblateness(positions: &[f64], mus: &[f64], oblateness: &[Oblateness], out: &mut [f64]) {
     let n = mus.len();
 
@@ -123,9 +125,9 @@ fn add_oblateness(positions: &[f64], mus: &[f64], oblateness: &[Oblateness], out
     }
 }
 
-/// Führt einen RK4-Schritt für das gesamte System aus.
+/// Performs one RK4 step for the whole system.
 ///
-/// `positions` und `velocities` werden in place fortgeschrieben.
+/// `positions` and `velocities` are advanced in place.
 pub fn rk4_step(
     positions: &mut [f64],
     velocities: &mut [f64],
@@ -140,7 +142,7 @@ pub fn rk4_step(
     let mut scratch_positions = vec![0.0; len];
     let mut scratch_velocities = vec![0.0; len];
 
-    // k*_location ist die Geschwindigkeit der Stufe, k*_velocity ihre Beschleunigung
+    // k*_location is the stage's velocity, k*_velocity its acceleration
     let mut k1_acceleration = vec![0.0; len];
     let mut k2_acceleration = vec![0.0; len];
     let mut k3_acceleration = vec![0.0; len];
@@ -202,13 +204,13 @@ pub fn rk4_step(
 /// New positions and velocities, each (n, 3).
 type StepResult = (Py<PyArray2<f64>>, Py<PyArray2<f64>>);
 
-/// Ein RK4-Schritt für das gesamte System.
+/// One RK4 step for the whole system.
 ///
-/// Erwartet `mus` (n,) als Standard-Gravitationsparameter GM, `positions`
-/// (n, 3), `velocities` (n, 3) und `thrust` (n, 3) in m/s^2. `j2` (n,),
-/// `equatorial_radii` (n,) und `poles` (n, 3) beschreiben die Abplattung;
-/// ein j2 von null lässt den Körper als Kugel gelten. Zurück kommen neue
-/// Positionen und Geschwindigkeiten als frische Arrays.
+/// Expects `mus` (n,) as standard gravitational parameters GM, `positions`
+/// (n, 3), `velocities` (n, 3) and `thrust` (n, 3) in m/s^2. `j2` (n,),
+/// `equatorial_radii` (n,) and `poles` (n, 3) describe the oblateness; a j2
+/// of zero treats the body as a sphere. New positions and velocities come
+/// back as fresh arrays.
 // The argument list is the Python calling convention: one array per
 // quantity, as NumPy hands them over. Bundling them would only move the
 // count into a Python-side wrapper.
@@ -236,7 +238,7 @@ fn rk4_step_python(
         let shape = array.shape();
         if shape != [n_objects, DIMENSIONS] {
             return Err(PyValueError::new_err(format!(
-                "{} muss die Form ({}, {}) haben, ist aber {:?}",
+                "{} must have shape ({}, {}), but is {:?}",
                 name, n_objects, DIMENSIONS, shape
             )));
         }
@@ -245,7 +247,7 @@ fn rk4_step_python(
     for (name, array) in [("j2", j2), ("equatorial_radii", equatorial_radii)] {
         if array.len() != n_objects {
             return Err(PyValueError::new_err(format!(
-                "{} muss {} Einträge haben, hat aber {}",
+                "{} must have {} entries, but has {}",
                 name,
                 n_objects,
                 array.len()
@@ -253,8 +255,8 @@ fn rk4_step_python(
         }
     }
 
-    // to_vec() verlangt zusammenhängenden Speicher und meldet sonst sauber
-    // einen Fehler, statt wie as_slice() undefiniertes Verhalten zu riskieren.
+    // to_vec() requires contiguous memory and otherwise reports a clean
+    // error, instead of risking undefined behaviour like as_slice().
     let mus_vec = mus.to_vec()?;
     let mut positions_vec = positions.to_vec()?;
     let mut velocities_vec = velocities.to_vec()?;
@@ -275,7 +277,7 @@ fn rk4_step_python(
         })
         .collect();
 
-    // Der GIL wird für die reine Zahlenarbeit freigegeben
+    // The GIL is released for the pure number crunching
     py.detach(|| {
         rk4_step(
             &mut positions_vec,
@@ -293,7 +295,7 @@ fn rk4_step_python(
     Ok((new_positions.into(), new_velocities.into()))
 }
 
-/// Formt einen flachen [x0, y0, z0, x1, ...]-Puffer in Zeilen um.
+/// Reshapes a flat [x0, y0, z0, x1, ...] buffer into rows.
 fn to_rows(flat: &[f64]) -> Vec<Vec<f64>> {
     flat.chunks(DIMENSIONS).map(|row| row.to_vec()).collect()
 }

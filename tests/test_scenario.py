@@ -1,4 +1,4 @@
-"""Tests für den Szenario-Loader und die Missions-Verifikation (Schicht 2)."""
+"""Tests for the scenario loader and the mission verification (layer 2)."""
 
 import json
 import os
@@ -37,7 +37,7 @@ MINIMAL_BODY = {
 
 
 def write_scenario(payload):
-    """Schreibt ein Szenario in eine temporäre Datei und gibt den Pfad zurück."""
+    """Writes a scenario to a temporary file and returns the path."""
     handle = tempfile.NamedTemporaryFile(
         mode="w", suffix=".json", delete=False, encoding="utf-8"
     )
@@ -47,7 +47,7 @@ def write_scenario(payload):
 
 
 class TestScenarioLoading(unittest.TestCase):
-    """Das mitgelieferte Szenario muss vollständig und stimmig laden."""
+    """The bundled scenario must load completely and consistently."""
 
     def test_chandrayaan_scenario_is_available(self):
         self.assertIn("chandrayaan2", available_scenarios())
@@ -60,13 +60,14 @@ class TestScenarioLoading(unittest.TestCase):
             ["Sun", "Earth", "Moon", "Chandrayaan-2"],
         )
         self.assertEqual(len(scenario.milestones), 1)
-        self.assertTrue(scenario.limitations, "Grenzen des Modells fehlen")
+        self.assertTrue(scenario.limitations, "model limitations are missing")
 
     def test_relative_positions_are_added_to_the_parent(self):
-        """Die Sonde ist relativ zur Erde angegeben und muss versetzt landen.
+        """The probe is given relative to Earth and must land offset from it.
 
-        Horizons führt die Bahnlösung geozentrisch; im Szenario steht deshalb
-        der geozentrische Vektor, den der Loader auf die Erdposition addiert.
+        Horizons carries the orbit solution geocentrically; the scenario
+        therefore holds the geocentric vector, which the loader adds to the
+        Earth's position.
         """
         scenario = load_named_scenario("chandrayaan2")
         earth = scenario.body("Earth")
@@ -75,12 +76,12 @@ class TestScenarioLoading(unittest.TestCase):
         separation = np.linalg.norm(
             probe.getLatestState().vec_location - earth.getLatestState().vec_location
         )
-        # Zum Epochenzeitpunkt auf dem Weg zum Apogäum der ersten Parkbahn
-        self.assertGreater(separation, 6.371e6, "Sonde läge innerhalb der Erde")
+        # At the epoch, on the way to the apogee of the first parking orbit
+        self.assertGreater(separation, 6.371e6, "probe would sit inside the Earth")
         self.assertLess(separation, 6.0e7)
 
     def test_moon_distance_is_physically_plausible(self):
-        """Echte Ephemeride statt Kreisnäherung: der Abstand muss im Bereich liegen."""
+        """Real ephemeris, not a circular approximation: the distance must be in range."""
         scenario = load_named_scenario("chandrayaan2")
 
         separation = np.linalg.norm(
@@ -88,12 +89,12 @@ class TestScenarioLoading(unittest.TestCase):
             - scenario.body("Earth").getLatestState().vec_location
         )
 
-        # Perigäum 363.300 km bis Apogäum 405.500 km, mit etwas Rand
+        # Perigee 363,300 km to apogee 405,500 km, with some margin
         self.assertGreater(separation, 3.55e8)
         self.assertLess(separation, 4.10e8)
 
     def test_bodies_carry_published_gravitational_parameters(self):
-        """GM kommt aus der Datei und wird nicht aus der Masse gebildet."""
+        """GM comes from the file and is not formed from the mass."""
         scenario = load_named_scenario("chandrayaan2")
 
         self.assertAlmostEqual(scenario.body("Earth").mu / GM_EARTH, 1.0, places=12)
@@ -101,12 +102,12 @@ class TestScenarioLoading(unittest.TestCase):
         self.assertIsNone(scenario.body("Moon").oblateness)
 
     def test_burn_profile_is_loaded(self):
-        """Die Manöver sind zielgesteuert, nicht als Delta-v abgespielt.
+        """The manoeuvres are target-driven, not replayed as delta-v.
 
-        Ein gemessenes Delta-v tut auf einer abgewichenen Bahn etwas anderes
-        als dort, wo es gemessen wurde. Die fünf erdnahen Anhebungen, der
-        trans-lunare Einschuss und der Mondorbit-Einschuss fliegen deshalb
-        jeweils ein Ziel an.
+        A measured delta-v does something different on a diverged orbit than
+        where it was measured. The five near-Earth raisings, the trans-lunar
+        injection and the lunar orbit insertion therefore each fly to a
+        target.
         """
         scenario = load_named_scenario("chandrayaan2")
 
@@ -122,7 +123,7 @@ class TestScenarioLoading(unittest.TestCase):
                 self.assertIsNotNone(maneuver.target_reference)
 
     def test_lunar_insertion_is_referenced_to_the_moon(self):
-        """Der Einfang muss mondrelativ gerechnet und ausgelöst werden."""
+        """The capture must be computed and triggered relative to the Moon."""
         scenario = load_named_scenario("chandrayaan2")
         insertion = scenario.body("Chandrayaan-2").list_maneuvers[-1]
 
@@ -132,8 +133,8 @@ class TestScenarioLoading(unittest.TestCase):
 
     def test_maneuvers_are_in_chronological_order(self):
         scenario = load_named_scenario("chandrayaan2")
-        # Ausgelöste Manöver haben keine feste Zeit; massgeblich ist der
-        # früheste mögliche Zündzeitpunkt.
+        # Triggered manoeuvres have no fixed time; what counts is the
+        # earliest possible ignition time.
         starts = [
             m.earliest_time for m in scenario.body("Chandrayaan-2").list_maneuvers
         ]
@@ -142,7 +143,7 @@ class TestScenarioLoading(unittest.TestCase):
 
 
 class TestScenarioValidation(unittest.TestCase):
-    """Fehlerhafte Szenarien müssen klar scheitern, nicht stillschweigend laden."""
+    """Faulty scenarios must fail clearly, not load silently."""
 
     def load_and_expect_error(self, payload, expected_fragment):
         path = write_scenario(payload)
@@ -163,7 +164,7 @@ class TestScenarioValidation(unittest.TestCase):
         self.load_and_expect_error({"name": "X", "bodies": [body]}, "[x, y, z]")
 
     def test_two_component_vector_is_padded_to_three(self):
-        """Zweikomponentige Angaben bleiben zulässig und meinen z = 0."""
+        """Two-component values remain legal and mean z = 0."""
         path = write_scenario(
             {
                 "name": "X",
@@ -183,9 +184,7 @@ class TestScenarioValidation(unittest.TestCase):
 
     def test_unknown_relative_to(self):
         body = dict(MINIMAL_BODY, relative_to="Nowhere")
-        self.load_and_expect_error(
-            {"name": "X", "bodies": [body]}, "unbekannten Körper"
-        )
+        self.load_and_expect_error({"name": "X", "bodies": [body]}, "unknown body")
 
     def test_cyclic_relative_to(self):
         payload = {
@@ -195,11 +194,11 @@ class TestScenarioValidation(unittest.TestCase):
                 dict(MINIMAL_BODY, name="B", relative_to="A"),
             ],
         }
-        self.load_and_expect_error(payload, "Zyklischer Bezug")
+        self.load_and_expect_error(payload, "Cyclic reference")
 
     def test_duplicate_body_names(self):
         payload = {"name": "X", "bodies": [dict(MINIMAL_BODY), dict(MINIMAL_BODY)]}
-        self.load_and_expect_error(payload, "doppelt definiert")
+        self.load_and_expect_error(payload, "defined twice")
 
     def test_maneuver_on_unknown_body(self):
         payload = {
@@ -209,7 +208,7 @@ class TestScenarioValidation(unittest.TestCase):
                 {"body": "Ghost", "time_start": 0, "duration": 10, "force": 1}
             ],
         }
-        self.load_and_expect_error(payload, "unbekannte Körper")
+        self.load_and_expect_error(payload, "unknown bodies")
 
     def test_maneuver_with_unknown_reference_frame(self):
         payload = {
@@ -246,16 +245,17 @@ class TestScenarioValidation(unittest.TestCase):
         self.load_and_expect_error(payload, "status")
 
     def test_empty_scenario_is_rejected(self):
-        self.load_and_expect_error({"name": "X", "bodies": []}, "keine Körper")
+        self.load_and_expect_error({"name": "X", "bodies": []}, "no bodies")
 
 
 class TestBurnReferenceFrame(unittest.TestCase):
-    """Das Bezugssystem eines Manövers entscheidet über die Schubrichtung."""
+    """A manoeuvre's reference frame decides the thrust direction."""
 
     def make_orbit(self):
-        """Sonde im Erdorbit, Erde selbst schnell um die Sonne unterwegs."""
+        """Probe in Earth orbit, with the Earth itself moving fast around the Sun."""
         earth = make_object("Earth", 5.9722e24, [0.0, 1.5e11], [29780.0, 0.0])
-        # Sonde bewegt sich relativ zur Erde entgegen deren Bahnrichtung
+        # The probe moves, relative to the Earth, against the Earth's orbital
+        # direction
         probe = make_object(
             "Probe",
             1000.0,
@@ -272,18 +272,19 @@ class TestBurnReferenceFrame(unittest.TestCase):
         bodies[1].list_maneuvers.append(Maneuver(0, 100, 1000.0))
         acceleration = get_mission_acceleration(bodies[1], 50.0, bodies)
 
-        # Absolut bewegt sich die Sonde mit +x (Erdbahn dominiert)
+        # In absolute terms the probe moves along +x (the Earth's orbit
+        # dominates)
         self.assertGreater(acceleration[0], 0.0)
 
     def test_prograde_with_frame_follows_orbital_velocity(self):
-        """Mit Erdbezug muss der Schub in die andere Richtung zeigen."""
+        """With the Earth as frame, the thrust must point the other way."""
         bodies = self.make_orbit()
         from models.maneuver import Maneuver
 
         bodies[1].list_maneuvers.append(Maneuver(0, 100, 1000.0, relative_to="Earth"))
         acceleration = get_mission_acceleration(bodies[1], 50.0, bodies)
 
-        # Relativ zur Erde bewegt sich die Sonde mit -x
+        # Relative to the Earth the probe moves along -x
         self.assertLess(acceleration[0], 0.0)
 
     def test_unknown_reference_frame_is_reported(self):
@@ -297,7 +298,7 @@ class TestBurnReferenceFrame(unittest.TestCase):
 
 
 class TestCollisionDetection(unittest.TestCase):
-    """Körperdurchdringungen müssen erkannt werden."""
+    """Interpenetrating bodies must be detected."""
 
     def test_detects_overlapping_bodies(self):
         bodies = [
@@ -325,38 +326,38 @@ class TestCollisionDetection(unittest.TestCase):
 
 
 class TestMissionVerification(unittest.TestCase):
-    """Die Auswertung von Meilensteinen (Schicht 2)."""
+    """The evaluation of milestones (layer 2)."""
 
     def test_lunar_capture_is_a_verified_milestone(self):
-        """Der Einfang ist kein blosses Ziel mehr, sondern wird eingehalten.
+        """The capture is no longer a mere target; it is being met.
 
-        Seit die Manoever ihre Zielbahn anfliegen statt ein gemessenes Delta-v
-        abzuspielen, erreicht die Sonde den Mond und wird gebunden. Das ist der
-        erste Meilenstein des Projekts mit Status 'verified' -- er darf den
-        Lauf scheitern lassen, wenn er verfehlt wird.
+        Since the manoeuvres fly to their target orbits instead of replaying
+        a measured delta-v, the probe reaches the Moon and is bound. This is
+        the project's first milestone with status 'verified' -- it may fail
+        the run when it is missed.
         """
         scenario = load_named_scenario("chandrayaan2")
         results, collision = verify_scenario(scenario)
 
-        self.assertIsNone(collision, "Lauf endet unerwartet in einer Kollision")
+        self.assertIsNone(collision, "run unexpectedly ends in a collision")
         self.assertEqual(len(results), 1)
 
         capture = results[0]
         self.assertEqual(capture.milestone.status, "verified")
         self.assertTrue(
             capture.within_tolerance,
-            f"Einfang verfehlt: {capture.actual_distance / 1e3:.0f} km",
+            f"capture missed: {capture.actual_distance / 1e3:.0f} km",
         )
         self.assertFalse(capture.is_failure)
 
     def test_ballistic_phase_tracks_the_real_trajectory(self):
-        """Vor dem ersten Manöver muss die Bahn der realen eng folgen.
+        """Before the first manoeuvre the trajectory must follow the real one closely.
 
-        Das ist die eigentliche Aussage über die Modellgüte: die Startwerte
-        stammen aus Horizons, Schub wirkt noch keiner, also misst die
-        Abweichung allein die Physik. Nach dem ersten Burn läuft die Bahn
-        auseinander, weil die Manöver ohne Zielsteuerung zu fester
-        Absolutzeit gezündet werden -- das prüft dieser Test bewusst nicht.
+        This is the actual statement about model quality: the initial values
+        come from Horizons, no thrust acts yet, so the deviation measures the
+        physics alone. After the first burn the trajectories diverge, because
+        the manoeuvres are fired at fixed absolute times without targeting --
+        this test deliberately does not check that.
         """
         scenario = load_named_scenario("chandrayaan2")
         truth = load_cache("chandrayaan2_truth")["records"]
@@ -368,7 +369,7 @@ class TestMissionVerification(unittest.TestCase):
         ballistic = [
             record for record in truth if (record["jd"] - epoch) * 86400.0 < first_burn
         ]
-        self.assertGreater(len(ballistic), 2, "Zu wenige Punkte vor dem ersten Burn")
+        self.assertGreater(len(ballistic), 2, "too few points before the first burn")
 
         samples = track_against_truth(
             scenario, ballistic, "Chandrayaan-2", "Earth", GM_EARTH
@@ -378,12 +379,12 @@ class TestMissionVerification(unittest.TestCase):
             samples[0].position_error,
             0.0,
             delta=1.0,
-            msg="Startzustand weicht bereits ab",
+            msg="initial state already deviates",
         )
         self.assertLess(
             max(s.position_error for s in samples),
             1.0e6,
-            "Ballistische Phase driftet um mehr als 1000 km",
+            "ballistic phase drifts by more than 1000 km",
         )
 
     def test_report_mentions_limitations(self):
@@ -392,18 +393,18 @@ class TestMissionVerification(unittest.TestCase):
 
         report = format_report(scenario, results, collision)
 
-        self.assertIn("Bekannte Grenzen", report)
-        self.assertIn("Mondeinfang", report)
-        # Die Verschiebung der Aussage durch die Zielsteuerung muss im
-        # Bericht stehen und nicht nur im Kommentar
-        self.assertIn("Zielsteuerung", report)
+        self.assertIn("Known limitations", report)
+        self.assertIn("Lunar capture", report)
+        # The shift in what the verification means, caused by the targeting,
+        # must appear in the report and not only in a comment
+        self.assertIn("targeting", report)
 
     def test_moon_orbit_is_inclined(self):
-        """Die Mondbahn ragt aus der Ekliptik heraus.
+        """The Moon's orbit sticks out of the ecliptic.
 
-        Genau diese Neigung war der Grund, das Modell von 2D auf 3D zu heben.
-        Der Wert schwankt um die mittleren 5,145 Grad, weil die Ephemeride die
-        tatsaechliche Bahn abbildet und keine Kreisnaeherung.
+        Exactly this inclination was the reason to lift the model from 2D to
+        3D. The value varies around the mean 5.145 degrees because the
+        ephemeris represents the actual orbit, not a circular approximation.
         """
         scenario = load_named_scenario("chandrayaan2")
 
@@ -418,23 +419,23 @@ class TestMissionVerification(unittest.TestCase):
 
 
 class TestArtemisScenario(unittest.TestCase):
-    """Das Artemis-II-Szenario aus echten Horizons-Daten."""
+    """The Artemis II scenario built from real Horizons data."""
 
     def test_scenario_is_available(self):
         self.assertIn("artemis2", available_scenarios())
 
     def test_tli_matches_the_published_delta_v(self):
-        """NASA nennt 388 m/s; die Erkennung darf davon kaum abweichen."""
+        """NASA states 388 m/s; the detection may barely deviate from that."""
         scenario = load_named_scenario("artemis2")
         burns = [
             m for m in scenario.body("Artemis II").list_maneuvers if m.delta_v > 100.0
         ]
 
-        self.assertEqual(len(burns), 1, "Genau ein grosser Burn erwartet: der TLI")
+        self.assertEqual(len(burns), 1, "exactly one large burn expected: the TLI")
         self.assertAlmostEqual(burns[0].delta_v, 388.0, delta=2.0)
 
     def test_tli_fires_at_perigee_with_the_published_duration(self):
-        """Beides zusammen bringt erst die richtige Bahnhoehe."""
+        """Only both together produce the right orbit height."""
         scenario = load_named_scenario("artemis2")
         tli = [
             m for m in scenario.body("Artemis II").list_maneuvers if m.delta_v > 100.0
@@ -445,18 +446,20 @@ class TestArtemisScenario(unittest.TestCase):
         self.assertAlmostEqual(tli.time_duration, 355.0, places=6)
 
     def test_reaches_the_published_maximum_distance(self):
-        """Der weiteste Punkt, den Menschen je von der Erde entfernt waren."""
+        """The farthest point from Earth humans have ever been."""
         scenario = load_named_scenario("artemis2")
         results, collision = verify_scenario(scenario)
-        self.assertIsNone(collision, "Lauf endet unerwartet in einer Kollision")
+        self.assertIsNone(collision, "run unexpectedly ends in a collision")
 
-        distance = [r for r in results if r.milestone.name == "Groesste Erdentfernung"]
+        distance = [
+            r for r in results if r.milestone.name == "Maximum distance from Earth"
+        ]
         self.assertEqual(len(distance), 1)
 
-        # NASA: 413.146,2 km. Ohne Zielsteuerung sind wenige Prozent zu erwarten.
+        # NASA: 413,146.2 km. Without targeting, a few per cent are expected.
         relative = distance[0].error / distance[0].milestone.expected_distance
         self.assertLess(
-            relative, 0.03, f"Groesste Erdentfernung weicht um {relative:.1%} ab"
+            relative, 0.03, f"maximum distance from Earth is {relative:.1%} off"
         )
 
     def test_verification_cli_succeeds(self):
@@ -477,7 +480,9 @@ class TestArtemisScenario(unittest.TestCase):
 
         self.assertEqual(exit_code, 0)
         # The tracking header, which only the tracking section prints
-        self.assertIn("Vergleich mit der real geflogenen Bahn", output.getvalue())
+        self.assertIn(
+            "Comparison with the actually flown trajectory", output.getvalue()
+        )
 
 
 if __name__ == "__main__":

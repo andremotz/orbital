@@ -1,8 +1,8 @@
-"""Tests für zielbasierte Manöver.
+"""Tests for target-based manoeuvres.
 
-Geprüft wird die geschlossene Rechnung, nicht der Optimierer -- die Zielsuche
-selbst dauert Minuten und schreibt Dateien. Ihr Ergebnis wird stattdessen als
-Wert im Szenario geprüft.
+What is checked is the closed-form calculation, not the optimiser -- the
+target search itself takes minutes and writes files. Its result is instead
+checked as a value in the scenario.
 """
 
 import math
@@ -27,10 +27,10 @@ def circular_state(radius, mu=GM_EARTH):
 
 
 class TestVisVivaResolution(unittest.TestCase):
-    """Das nötige Delta-v folgt aus dem Ist-Zustand, nicht aus einer Messung."""
+    """The required delta-v follows from the actual state, not from a measurement."""
 
     def test_matches_the_hohmann_transfer(self):
-        """Von einer Kreisbahn aus ist der Wert analytisch bekannt."""
+        """From a circular orbit the value is known analytically."""
         radius, target = 7.0e6, 4.2e7
         location, velocity = circular_state(radius)
 
@@ -49,7 +49,7 @@ class TestVisVivaResolution(unittest.TestCase):
         self.assertAlmostEqual(resolved / expected, 1.0, places=12)
 
     def test_reaches_the_requested_apoapsis(self):
-        """Nach dem aufgelösten Delta-v muss die Bahn das Ziel haben."""
+        """After the resolved delta-v the orbit must have the target."""
         radius, target = 7.0e6, 4.2e7
         location, velocity = circular_state(radius)
 
@@ -68,10 +68,10 @@ class TestVisVivaResolution(unittest.TestCase):
         self.assertAlmostEqual(elements.apoapsis / target, 1.0, places=9)
 
     def test_a_lower_orbit_needs_more(self):
-        """Das ist der Sinn der Sache: die Steuerung gleicht Abweichungen aus.
+        """This is the point of it all: the control compensates for deviations.
 
-        Ein abgespieltes Delta-v täte auf beiden Bahnen dasselbe und liesse
-        die zu tiefe zu tief.
+        A replayed delta-v would do the same thing on both orbits and leave
+        the too-low one too low.
         """
         target = 4.2e7
         deltas = []
@@ -88,7 +88,7 @@ class TestVisVivaResolution(unittest.TestCase):
         self.assertGreater(deltas[0], deltas[1])
 
     def test_braking_resolves_to_a_negative_value(self):
-        """Ein Einfang bremst; das Vorzeichen dreht die Schubrichtung um."""
+        """A capture brakes; the sign reverses the thrust direction."""
         radius = 7.0e6
         location, velocity = circular_state(radius)
 
@@ -104,7 +104,7 @@ class TestVisVivaResolution(unittest.TestCase):
         self.assertLess(maneuver.acceleration_magnitude(1000.0), 0.0)
 
     def test_target_below_the_current_radius_brakes(self):
-        """Kein Fehler, sondern ein Bremsmanöver -- die Bahn wird abgesenkt."""
+        """Not an error but a braking manoeuvre -- the orbit is lowered."""
         radius = 7.0e6
         location, velocity = circular_state(radius)
 
@@ -117,7 +117,7 @@ class TestVisVivaResolution(unittest.TestCase):
         self.assertLess(maneuver.resolve(location, velocity, GM_EARTH), 0.0)
 
     def test_negative_target_is_rejected_when_built(self):
-        """Ein negativer Radius ist keine Bahn, sondern ein Eingabefehler."""
+        """A negative radius is not an orbit but an input error."""
         with self.assertRaises(ValueError):
             Maneuver(
                 time_start=0.0,
@@ -127,7 +127,7 @@ class TestVisVivaResolution(unittest.TestCase):
             )
 
     def test_unresolved_target_produces_no_thrust(self):
-        """Vor dem Zünden ist das Delta-v unbekannt -- dann brennt nichts."""
+        """Before ignition the delta-v is unknown -- then nothing burns."""
         maneuver = Maneuver(
             time_start=0.0,
             time_duration=100.0,
@@ -138,7 +138,7 @@ class TestVisVivaResolution(unittest.TestCase):
         self.assertEqual(maneuver.acceleration_magnitude(1000.0), 0.0)
 
     def test_reset_clears_the_resolved_value(self):
-        """Sonst liefe eine Zielsuche im zweiten Durchlauf mit alten Werten."""
+        """Otherwise a target search would run its second pass on stale values."""
         location, velocity = circular_state(7.0e6)
         maneuver = Maneuver(
             time_duration=100.0,
@@ -154,13 +154,13 @@ class TestVisVivaResolution(unittest.TestCase):
 
 
 class TestPeriapsisReferencedResolution(unittest.TestCase):
-    """Ein Manöver ums Periapsis muss dort gerechnet werden, nicht am Zündpunkt."""
+    """A manoeuvre about periapsis must be computed there, not at the ignition point."""
 
     def eccentric_state(self, periapsis=6.6e6, apoapsis=5.2e7, fraction=0.02):
-        """Zustand kurz vor dem Periapsis einer Ellipse."""
+        """State shortly before the periapsis of an ellipse."""
         semi_major_axis = (periapsis + apoapsis) / 2.0
         eccentricity = (apoapsis - periapsis) / (apoapsis + periapsis)
-        # Etwas vor dem Periapsis: kleiner negativer Winkel der wahren Anomalie
+        # Slightly before periapsis: small negative true anomaly angle
         angle = -fraction * math.pi
         radius = (
             semi_major_axis
@@ -169,13 +169,13 @@ class TestPeriapsisReferencedResolution(unittest.TestCase):
         )
         location = np.array([radius * math.cos(angle), radius * math.sin(angle), 0.0])
         speed = math.sqrt(GM_EARTH * (2.0 / radius - 1.0 / semi_major_axis))
-        # Richtung grob tangential; für den Test zählt der Betrag
+        # Direction roughly tangential; the magnitude is what matters here
         tangent = np.cross([0.0, 0.0, 1.0], location)
         velocity = tangent / np.linalg.norm(tangent) * speed
         return location, velocity
 
     def test_periapsis_reference_needs_less_than_the_ignition_point(self):
-        """Weiter draussen verlangt Vis-Viva mehr -- daher der Überschuss."""
+        """Further out vis-viva demands more -- hence the excess."""
         location, velocity = self.eccentric_state()
         target = 1.5e8
 
@@ -198,7 +198,7 @@ class TestPeriapsisReferencedResolution(unittest.TestCase):
         self.assertLess(tight, loose)
 
     def test_works_on_an_open_orbit(self):
-        """Ein Einfang wird auf einer Hyperbel gerechnet -- er ist ja noch offen."""
+        """A capture is computed on a hyperbola -- the orbit is still open."""
         radius = 1.0e7
         escape = math.sqrt(2.0 * GM_MOON / radius)
         location = np.array([radius, 0.0, 0.0])
@@ -212,16 +212,16 @@ class TestPeriapsisReferencedResolution(unittest.TestCase):
         )
         resolved = maneuver.resolve(location, velocity, GM_MOON, at_periapsis=True)
 
-        self.assertLess(resolved, 0.0, "Einfang muss bremsen")
+        self.assertLess(resolved, 0.0, "A capture must brake")
 
 
 class TestHyperbolicPeriapsisPrediction(unittest.TestCase):
-    """Ohne sie liesse sich ein Einfang gar nicht auslösen."""
+    """Without it a capture could not be triggered at all."""
 
     def approach(self, radius=1.0e8, factor=1.3):
         escape = math.sqrt(2.0 * GM_MOON / radius)
         location = np.array([radius, 0.0, 0.0])
-        # Nach innen gerichtet, mit etwas Querkomponente
+        # Pointed inwards, with some transverse component
         velocity = np.array([-escape * factor * 0.9, escape * factor * 0.2, 0.0])
         return location, velocity
 
@@ -232,7 +232,7 @@ class TestHyperbolicPeriapsisPrediction(unittest.TestCase):
 
         remaining = time_to_periapsis(location, velocity, GM_MOON)
 
-        self.assertIsNotNone(remaining, "Ohne Vorhersage kein Einfang")
+        self.assertIsNotNone(remaining, "Without the prediction there is no capture")
         self.assertGreater(remaining, 0.0)
 
     def test_departing_hyperbola_has_none(self):
@@ -240,19 +240,19 @@ class TestHyperbolicPeriapsisPrediction(unittest.TestCase):
         self.assertIsNone(time_to_periapsis(location, -velocity, GM_MOON))
 
     def test_prediction_is_consistent_with_the_elements(self):
-        """Die Vorhersage muss zur Periapsisdistanz derselben Bahn passen."""
+        """The prediction must match the periapsis distance of the same orbit."""
         location, velocity = self.approach()
         elements = elements_from_state(location, velocity, GM_MOON)
         remaining = time_to_periapsis(location, velocity, GM_MOON)
 
-        # Grobe Gegenprobe über die mittlere Radialgeschwindigkeit
+        # Rough cross-check via the mean radial speed
         travelled = float(np.linalg.norm(location)) - elements.periapsis
         radial_speed = abs(float(np.dot(location, velocity)) / np.linalg.norm(location))
         self.assertLess(remaining, travelled / radial_speed * 3.0)
 
 
 class TestScenarioTargets(unittest.TestCase):
-    """Die Ziele im Szenario und ihre Validierung."""
+    """The targets in the scenario and their validation."""
 
     def test_chandrayaan_targets_are_ordered_outwards(self):
         scenario = load_named_scenario("chandrayaan2")
@@ -264,7 +264,7 @@ class TestScenarioTargets(unittest.TestCase):
 
         targets = [m.target_apoapsis for m in earth_burns]
         self.assertEqual(
-            targets, sorted(targets), "Eine Bahnanhebung darf nicht nach innen zielen"
+            targets, sorted(targets), "An orbit-raising burn must not aim inwards"
         )
 
     def test_target_without_reference_is_rejected(self):

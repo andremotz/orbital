@@ -103,7 +103,7 @@ venv.bak/
 # mypy
 .mypy_cache/
 
-# Kompilierter Rust-Kernel (wird von build_rust_kernel.sh erzeugt)
+# Compiled Rust kernel (produced by build_rust_kernel.sh)
 orbital_rust_kernel.so
 orbital_rust_kernel.dylib
 
