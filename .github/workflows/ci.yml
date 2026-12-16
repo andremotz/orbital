@@ -57,7 +57,7 @@ jobs:
       # pure-Python path.
       - name: Install core dependencies only, without the Rust kernel
         run: |
-          PATH="$(echo "$PATH" | tr ':' '\n' | grep -v cargo | paste -sd:)"
+          PATH="$(echo "$PATH" | tr ':' '\n' | grep -v cargo | paste -sd: -)"
           python -m pip install -e .
       - name: Unit tests
         run: python -m unittest discover tests
