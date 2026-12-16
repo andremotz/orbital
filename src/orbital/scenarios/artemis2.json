@@ -9,6 +9,41 @@
     "maneuvers": "Derived from the flown trajectory, see detect_maneuvers.py. TLI and OTC-3 hit the published delta-v values of 388 and 3 m/s.",
     "frame": "Ecliptic J2000; Artemis II geocentric, the bodies relative to the solar-system barycentre"
   },
+  "reference": {
+    "spacecraft": "Artemis II",
+    "horizons_id": "-1024",
+    "center": "500@399",
+    "start": "2026-04-02 02:10",
+    "stop": "2026-04-10 22:00",
+    "source": "JPL Horizons -1024, shortly after Orion/ICPS separation -- no ephemeris exists before that.",
+    "caches": [
+      {
+        "name": "artemis2_initial_state",
+        "kind": "initial_state"
+      },
+      {
+        "name": "artemis2_truth",
+        "kind": "trajectory",
+        "step": "6h"
+      },
+      {
+        "name": "artemis2_truth_fine",
+        "kind": "trajectory",
+        "step": "15m",
+        "fields": [
+          "jd",
+          "location"
+        ],
+        "note": "Only position, for the animations."
+      },
+      {
+        "name": "artemis2_maneuvers",
+        "kind": "maneuvers",
+        "step": "10m",
+        "threshold": 2.0
+      }
+    ]
+  },
   "limitations": [
     "The ephemeris only begins after ICPS separation, so the launch and the first manoeuvres are missing.",
     "Seven further spikes were discarded as bad ephemeris samples, because their contributions cancel each other instead of changing the orbit lastingly.",

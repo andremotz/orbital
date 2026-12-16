@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/andremotz/orbital/actions/workflows/ci.yml/badge.svg)](https://github.com/andremotz/orbital/actions/workflows/ci.yml)
 
-**An N-body simulator that flies real lunar missions — Chandrayaan-2 and
-Artemis II — against JPL Horizons ground truth, and reports honestly how
-close it gets.**
+**An N-body simulator that flies real lunar missions — Chandrayaan-2,
+Chandrayaan-3 and Artemis II — against JPL Horizons ground truth, and
+reports honestly how close it gets.**
 
 ![Chandrayaan-2 — simulation (orange) against the actually flown trajectory (blue)](docs/animations/chandrayaan2.gif)
 
@@ -119,6 +119,30 @@ Two things had to be right for that. The trans-lunar injection fires **at
 perigee** rather than by the clock, and it uses the published 355 s burn
 duration. Either one alone leaves the apogee 140,000 km short.
 
+## Chandrayaan-3
+
+The third mission needed no code: a scenario file and the Horizons caches
+`orbital fetch` wrote for it. ISRO flew the same shape of profile as
+Chandrayaan-2 — orbit raisings at perigee, trans-lunar injection on 31 July
+2023, lunar orbit insertion on 5 August — and the burn detection reads that
+profile off the lander ephemeris (`-158`), down to a 4.7 m/s burn near apogee
+on 16 July that lifts the real perigee by 50 km, from 6,553 to 6,603 km.
+
+- Ballistic tracking: **82 km after 0.75 days**. The window is short because
+  the first modelled orbit raising comes 20.5 hours into the scenario, 21
+  hours after launch — there is no longer stretch before an engine fires.
+- The simulation captures into a bound lunar orbit of about
+  **12,500 × 19,800 km** against the **1,903 × 19,786 km** flown. The capture
+  milestone is `verified` with a tolerance that spans the model's own
+  apsidal range: what it checks is the capture, not the orbit size.
+- The trans-lunar injection fires about 26 hours later than flown, at the
+  next perigee the model reaches, so its target apogee was searched out to
+  453,424 km against the 372,474 km actually reached. The higher apogee
+  gives the transfer more speed and makes up for the late start: the probe
+  reaches the Moon within about five hours of the flown insertion, and the
+  capture then costs it 560 m/s instead of the 258 m/s measured, because it
+  brakes 12,500 km out rather than 1,900 km out.
+
 ## Where the burn profile comes from
 
 Nothing here is transcribed from a press release. Between manoeuvres a
@@ -176,7 +200,8 @@ orbital list                             # the bundled scenarios
 orbital verify chandrayaan2              # mission verification report (no argument: all)
 orbital run chandrayaan2                 # matplotlib viewer (--backend auto|python|rust)
 orbital target chandrayaan2              # search the TLI target (needs scipy; --apply writes it)
-orbital detect-burns                     # derive Chandrayaan-2's burns from Horizons (online)
+orbital detect-burns chandrayaan2        # derive a mission's burns from Horizons (online)
+orbital fetch chandrayaan2 --compare     # re-fetch the Horizons caches and report the difference (online)
 orbital bench                            # Python-vs-Rust timing
 ./build_rust_kernel.sh                   # optional: (re)build the Rust kernel and verify the import
 python tools/make_figures.py             # regenerate docs/figures/

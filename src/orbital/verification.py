@@ -358,20 +358,32 @@ def main(argv):
 
 
 def _print_tracking_if_available(scenario_name):
-    """Appends the comparison with the real trajectory when reference data exist."""
+    """Appends the comparison with the real trajectory when reference data exist.
+
+    Which cache holds the reference, which body it tracks and which body it is
+    given relative to all come from the scenario's `reference` block -- the
+    mission is data, not a special case in here.
+    """
     from orbital.horizons import HorizonsError, load_cache
 
+    scenario = load_named_scenario(scenario_name)
+    reference = scenario.reference
+    if reference is None:
+        return
+
+    trajectory = reference.cache("trajectory")
+    if trajectory is None:
+        return
+
     try:
-        truth = load_cache(f"{scenario_name}_truth")
+        truth = load_cache(trajectory.name)
     except HorizonsError:
         return
 
-    scenario = load_named_scenario(scenario_name)
-    # The reference trajectories are geocentric (see src/orbital/horizons_cache/).
-    spacecraft = _spacecraft(scenario)
-    earth = scenario.body("Earth")
+    spacecraft = scenario.spacecraft()
+    center = scenario.body(reference.tracking_center)
     samples = track_against_truth(
-        scenario, truth["records"], spacecraft.name, earth.name, earth.mu
+        scenario, truth["records"], spacecraft.name, center.name, center.mu
     )
     # Read after the run: a triggered manoeuvre has no time_start, its
     # ignition time is only known once the run has fired it.
@@ -382,15 +394,7 @@ def _print_tracking_if_available(scenario_name):
     ]
 
     print()
-    print(format_tracking_report(samples[::6], maneuver_times))
-
-
-def _spacecraft(scenario):
-    """The body that carries manoeuvres -- the one the reference tracks."""
-    for body in scenario.bodies:
-        if body.list_maneuvers:
-            return body
-    raise ValueError(f"Scenario {scenario.name!r} has no body with manoeuvres")
+    print(format_tracking_report(samples[:: reference.tracking_stride], maneuver_times))
 
 
 if __name__ == "__main__":

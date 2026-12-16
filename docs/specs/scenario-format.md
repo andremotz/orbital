@@ -32,6 +32,7 @@ A scenario is one UTF-8 JSON file in `src/orbital/scenarios/`. Its file name wit
 | `epoch` | string | no | Calendar time of t = 0, e.g. `2019-07-22T10:00:00 TDB`. Informational; not parsed |
 | `description`, `source` | string | no | Free text |
 | `limitations` | array of string | no | Known model gaps; printed in the verification report |
+| `reference` | object | no | Where the ground truth comes from, §6 |
 
 ## 3. Bodies
 
@@ -70,6 +71,7 @@ Rules:
 | `target_reference` | string | no | Body the target radius refers to. Defaults to `relative_to` |
 | `direction` | vector | no | Fixed thrust direction, need not be normalised. Default: prograde |
 | `relative_to` | string | no | Body in whose frame "prograde" is taken. Without it, the barycentric velocity is used — almost never what is wanted |
+| `search` | object | no | Bounds for a target search over this burn, §4.3 |
 
 Rules:
 
@@ -102,6 +104,22 @@ Rules:
 
 Any other `type` is an error.
 
+### 4.3 Target search
+
+A burn whose target is searched rather than measured carries a `search`
+object. `<prog> target <scenario>` takes its defaults from it, so the search
+knows nothing about a particular mission.
+
+| Key | Type | Required | Meaning |
+|---|---|---|---|
+| `lower`, `upper` | number | yes | Bounds of the target apoapsis to search, in metres; `lower` < `upper` |
+| `until` | number > 0 | yes | How far to propagate each trial, in seconds |
+| `approach_to` | string | yes | Body whose closest approach is minimised; MUST exist |
+| `hill_radius` | number | no | Printed as a yardstick next to the approach found |
+
+With `--maneuver` omitted, the search takes the one burn that carries a
+`search` block; a scenario that marks several has to name one.
+
 ## 5. Milestones
 
 | Key | Type | Required | Meaning |
@@ -114,7 +132,53 @@ Any other `type` is an error.
 | `status` | `verified` \| `aspirational` | no, default `verified` | See [verification.md](verification.md) |
 | `date`, `note`, `source` | string | no | Documentation |
 
-## 6. Example
+## 6. Reference data
+
+The `reference` block says where the mission's ground truth comes from and
+which cache files belong to it. Without it, every tool would have to guess —
+which body is the spacecraft, which Horizons object it is, over what span the
+reference exists — and that guesswork was hard-coded per mission before.
+
+| Key | Type | Required | Meaning |
+|---|---|---|---|
+| `spacecraft` | string | yes | Name of the body the reference tracks; MUST exist |
+| `horizons_id` | string | yes | Horizons id of that body, e.g. `-152` |
+| `start`, `stop` | string | yes | Query span, in a form Horizons accepts (`2019-07-22 10:00`) |
+| `center` | string | no, default `500@399` | Horizons centre for the spacecraft |
+| `caches` | array | yes, non-empty | The cache files, below |
+| `tracking` | object | no | `center` (body the reference is relative to, default `Earth`) and `stride` (every n-th sample in the tracking table, default 6) |
+| `body_ids` | object | no | Horizons ids for this mission's celestial bodies, where they differ from the common table in `horizons.py` |
+| `source` | string | no | Free text about the solution |
+
+Each entry of `caches`:
+
+| Key | Type | Required | Meaning |
+|---|---|---|---|
+| `name` | string | yes | File name in `src/orbital/horizons_cache/` without `.json`; unique |
+| `kind` | `initial_state` \| `trajectory` \| `maneuvers` | yes | Shape of the file |
+| `step` | string | yes, except `initial_state` | Horizons `STEP_SIZE`, e.g. `12h` |
+| `fields` | array of `jd`, `date`, `location`, `velocity` | no | Trims each record to these keys |
+| `threshold` | number | no | Δv threshold in m/s for a `maneuvers` cache |
+| `note` | string | no | Documentation |
+
+`<prog> fetch <scenario>` rebuilds these files; `--compare` fetches and
+reports the record count and the largest positional difference against the
+committed cache without writing anything. Every file it writes carries a
+`provenance` object with the query parameters, the UTC retrieval time and the
+parsed response header, including the identifier of the trajectory solution
+(`target_body_source`, e.g. `chandrayaan-2_orbiter_me`). The caches committed
+before WI-015 do not carry it; they were not rewritten.
+
+The spacecraft is fetched relative to `center` and the celestial bodies
+relative to the solar-system barycentre, because Horizons computes the two via
+different Earth ephemerides (ADR-0007).
+
+The verification reads `spacecraft`, the `trajectory` cache and `tracking`
+for its comparison against the flown trajectory; the burn detection reads the
+span, the `maneuvers` cache, the spacecraft's mass and the scenario's heavy
+bodies. A mission therefore needs no code of its own.
+
+## 7. Example
 
 ```json
 {
@@ -139,9 +203,15 @@ Any other `type` is an error.
 }
 ```
 
-## 7. Known gaps
+## 8. Known gaps
 
 - No `format_version`; no JSON Schema; unknown keys are not reported (WI-014).
+- Nothing checks that a cache's recorded query still matches the `reference`
+  block, or that the cache is not stale; `fetch --compare` has to be run by
+  hand.
+- Nothing checks that the `trajectory` cache starts at the scenario's
+  `epoch`. The tracking takes its first record as t = 0, so a cache that
+  begins earlier would silently shift the comparison.
 - `epoch` is free text, so nothing can convert between simulation time and
   calendar time, and nothing checks that the Horizons cache matches the epoch.
 - A missing `mu` on a massive body falls back to G × mass without a warning.

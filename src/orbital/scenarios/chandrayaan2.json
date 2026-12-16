@@ -10,6 +10,41 @@
     "maneuvers": "Times and magnitudes come from the flown trajectory (see detect_maneuvers.py); control, however, is not by the measured delta-v but by target orbits. Each manoeuvre determines its delta-v at ignition from the actual state. The measured values are kept alongside as 'measured_delta_v'.",
     "targeting": "The target apogees of the four orbit raisings come from the real trajectory. The target of the trans-lunar injection, by contrast, is searched (targeting.py): at 479,873 km it sits above the actually reached apogee of 416,513 km, because a manoeuvre of finite duration falls short of the calculation for an impulsive burn. The search objective was the closest lunar approach."
   },
+  "reference": {
+    "spacecraft": "Chandrayaan-2",
+    "horizons_id": "-152",
+    "center": "500@399",
+    "start": "2019-07-22 10:00",
+    "stop": "2019-09-07 00:00",
+    "source": "JPL Horizons, Chandrayaan-2 orbiter (-152), orbit solution fitted to DSN tracking data",
+    "caches": [
+      {
+        "name": "chandrayaan2_initial_state",
+        "kind": "initial_state"
+      },
+      {
+        "name": "chandrayaan2_truth",
+        "kind": "trajectory",
+        "step": "12h"
+      },
+      {
+        "name": "chandrayaan2_truth_fine",
+        "kind": "trajectory",
+        "step": "30m",
+        "fields": [
+          "jd",
+          "location"
+        ],
+        "note": "Only position, for the animations -- that is what keeps the file at a few hundred kilobytes."
+      },
+      {
+        "name": "chandrayaan2_maneuvers",
+        "kind": "maneuvers",
+        "step": "10m",
+        "threshold": 3.0
+      }
+    ]
+  },
   "limitations": [
     "With targeting, the simulation no longer replays the recorded mission; it flies its own mission to the same target orbits. That is the usual way to do it, but it shifts what the verification says: it checks whether the model can fly a mission, no longer whether it reproduces a given trajectory.",
     "Only the Sun, the Earth and the Moon are modelled, including Earth's J2 oblateness. Not included are the remaining planets, radiation pressure, residual atmosphere and higher terms of Earth's gravity field.",
@@ -201,7 +236,15 @@
       "measured_delta_v": 148.678,
       "target_apoapsis": 479872623.0,
       "target_reference": "Earth",
-      "target_source": "From a target search for the closest lunar approach, not measured from the flown trajectory -- see targeting.py"
+      "target_source": "From a target search for the closest lunar approach, not measured from the flown trajectory -- see targeting.py",
+      "search": {
+        "lower": 380000000.0,
+        "upper": 600000000.0,
+        "until": 2900000.0,
+        "approach_to": "Moon",
+        "hill_radius": 61524000.0,
+        "note": "Bounds for the TLI target search: the apogee is varied until the lunar approach is smallest. The Hill radius is printed as a yardstick -- beyond it the Moon no longer dominates."
+      }
     },
     {
       "body": "Chandrayaan-2",

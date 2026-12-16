@@ -6,6 +6,27 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- A mission is data: the verification, the burn detection and the target
+  search take the spacecraft, the reference cache, the mission span, the
+  modelled bodies and the search bounds from the scenario instead of
+  hard-coding them (WI-009). `orbital detect-burns` and `orbital target` now
+  take a scenario key and default everything else from it.
+
+### Added
+
+- Chandrayaan-3 as a third mission, added as data alone — a scenario file
+  and the Horizons caches the fetch command wrote for it (WI-025). Ballistic
+  tracking 82 km over 0.75 days; capture into a bound lunar orbit of about
+  12,500 × 19,800 km against the 1,903 × 19,786 km flown.
+- `fetch` subcommand: rebuilds the Horizons caches a scenario declares in its
+  new `reference` block, and records the query parameters, the retrieval time
+  and the response header — including the trajectory-solution identifier — in
+  every file it writes (ADR-0018, WI-015). `--compare` re-fetches and reports
+  the difference from the committed cache instead of replacing it; for both
+  existing missions the difference is zero.
+
 ## [0.1.0] — 2026-12-16
 
 First tagged release. Everything before this lived on master without

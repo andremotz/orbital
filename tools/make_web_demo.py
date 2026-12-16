@@ -31,20 +31,13 @@ MISSIONS = {
 SAMPLE_SECONDS = 1800.0  # one stored sample per half hour
 
 
-def _spacecraft(scenario):
-    for body in scenario.bodies:
-        if body.list_maneuvers:
-            return body
-    raise ValueError(f"Scenario {scenario.name!r} has no body with manoeuvres")
-
-
 def _km(vector):
     return [round(component / 1000.0, 1) for component in vector]
 
 
 def export_mission(key, outdir):
     scenario = load_named_scenario(key)
-    spacecraft = _spacecraft(scenario)
+    spacecraft = scenario.spacecraft()
     earth = scenario.body("Earth")
     moon = scenario.body("Moon")
 
@@ -99,7 +92,7 @@ def export_mission(key, outdir):
             }
         )
 
-    truth = load_cache(f"{key}_truth")
+    truth = load_cache(scenario.reference.cache("trajectory").name)
     epoch_jd = truth["records"][0]["jd"]
     truth_days = []
     truth_track = []

@@ -13,13 +13,14 @@ x-y plane of the simulation.
 Retrievals are cached on disk. Tests and normal operation run from the
 cache and need no network; only `fetch_vectors` actually goes online.
 
-Not every cache can currently be regenerated from within the repository:
-`detect_maneuvers.py` writes the manoeuvre cache, but for the initial states
-and the reference trajectories (`*_initial_state`, `*_truth`, `*_truth_fine`)
-there is no script any more. A fetch command for them is WI-015 in
-docs/work-items.md.
+The caches are rebuilt by `fetch.py`, driven by the `reference` block of a
+scenario (`<prog> fetch <scenario>`). Every file it writes carries a
+`provenance` block with the query parameters, the retrieval time and the
+header of the response, so a cache can be reproduced and checked against a
+later Horizons solution.
 """
 
+import datetime
 import json
 import os
 import re
@@ -30,6 +31,10 @@ import numpy as np
 
 API_URL = "https://ssd.jpl.nasa.gov/api/horizons.api"
 CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "horizons_cache")
+
+# Sent with every request. Deliberately generic: the request identifies the
+# program, not the person running it.
+USER_AGENT = "orbital-horizons-fetch"
 
 KM = 1000.0
 
@@ -57,6 +62,27 @@ _RECORD_PATTERN = re.compile(
     r"\s*VX\s*=\s*(?P<vx>\S+)\s*VY\s*=\s*(?P<vy>\S+)\s*VZ\s*=\s*(?P<vz>\S+)"
 )
 
+# Header fields of a VECTORS response, as "key: value" lines before $$SOE.
+# They identify the solution the numbers came from -- the one thing a bare
+# list of state vectors cannot tell you.
+_HEADER_FIELDS = {
+    "API VERSION": "api_version",
+    "Target body name": "target_body",
+    "Center body name": "center_body",
+    "Start time": "start_time",
+    "Stop  time": "stop_time",
+    "Step-size": "step_size",
+    "Output units": "output_units",
+    "Reference frame": "reference_frame",
+    "EOP file": "eop_file",
+}
+
+# "Target body name: Chandrayaan-3 (LANDER spacecraft) (-158)
+#  {source: chandrayaan-3_lander_mer}" -- the braced part names the
+# trajectory solution (a spacecraft kernel, or a planetary ephemeris
+# such as DE441).
+_SOURCE_PATTERN = re.compile(r"\{source:\s*(?P<source>[^}]+)\}")
+
 
 class HorizonsError(RuntimeError):
     """The retrieval or the response from Horizons was unusable."""
@@ -67,23 +93,63 @@ def _resolve_body(body):
     return BODY_IDS.get(body, body)
 
 
+def query_parameters(body, start_time, stop_time, step_size, center):
+    """The Horizons query as a plain mapping, without the API's quoting.
+
+    This is what gets recorded as provenance: enough to repeat the retrieval
+    byte for byte.
+    """
+    return {
+        "COMMAND": _resolve_body(body),
+        "CENTER": center,
+        "START_TIME": start_time,
+        "STOP_TIME": stop_time,
+        "STEP_SIZE": step_size,
+        "EPHEM_TYPE": "VECTORS",
+        "VEC_TABLE": "2",
+        "OUT_UNITS": "KM-S",
+        "REF_PLANE": "ECLIPTIC",
+        "OBJ_DATA": "NO",
+        "MAKE_EPHEM": "YES",
+    }
+
+
 def build_query(body, start_time, stop_time, step_size, center):
     """Builds the query URL. Kept separate so that it remains testable."""
     parameters = {
-        "format": "text",
-        "COMMAND": f"'{_resolve_body(body)}'",
-        "OBJ_DATA": "'NO'",
-        "MAKE_EPHEM": "'YES'",
-        "EPHEM_TYPE": "'VECTORS'",
-        "CENTER": f"'{center}'",
-        "START_TIME": f"'{start_time}'",
-        "STOP_TIME": f"'{stop_time}'",
-        "STEP_SIZE": f"'{step_size}'",
-        "VEC_TABLE": "'2'",
-        "OUT_UNITS": "'KM-S'",
-        "REF_PLANE": "'ECLIPTIC'",
+        key: f"'{value}'"
+        for key, value in query_parameters(
+            body, start_time, stop_time, step_size, center
+        ).items()
     }
+    parameters["format"] = "text"
     return f"{API_URL}?{urllib.parse.urlencode(parameters)}"
+
+
+def parse_metadata(payload):
+    """Reads the header of a response: which solution produced these numbers.
+
+    Unknown or missing fields are simply absent from the result -- the header
+    is documentation, and a Horizons change to it must not break a retrieval.
+    """
+    header = payload.split("$$SOE", 1)[0]
+    metadata = {}
+
+    for line in header.splitlines():
+        if ":" not in line:
+            continue
+        key, _, value = line.partition(":")
+        field = _HEADER_FIELDS.get(key.strip())
+        if field is None or field in metadata:
+            continue
+        value = value.strip()
+        match = _SOURCE_PATTERN.search(value)
+        if match is not None:
+            value = _SOURCE_PATTERN.sub("", value).strip()
+            metadata[f"{field}_source"] = match.group("source").strip()
+        metadata[field] = value
+
+    return metadata
 
 
 def parse_vectors(payload):
@@ -118,51 +184,84 @@ def parse_vectors(payload):
     return records
 
 
+def download(url, timeout=60):
+    """Fetches a URL as text. Needs a network connection."""
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return response.read().decode("utf-8")
+    except OSError as error:
+        raise HorizonsError(f"Horizons not reachable: {error}") from error
+
+
+def fetch_ephemeris(
+    body, start_time, stop_time, step_size, center=SOLAR_SYSTEM_BARYCENTER, timeout=60
+):
+    """Fetches state vectors together with their provenance.
+
+    Returns the records, the parsed response header and the query parameters
+    that produced them.
+    """
+    parameters = query_parameters(body, start_time, stop_time, step_size, center)
+    payload = download(
+        build_query(body, start_time, stop_time, step_size, center), timeout=timeout
+    )
+    return parse_vectors(payload), parse_metadata(payload), parameters
+
+
 def fetch_vectors(
     body, start_time, stop_time, step_size, center=SOLAR_SYSTEM_BARYCENTER, timeout=60
 ):
     """Fetches state vectors directly from Horizons. Needs a network connection."""
-    url = build_query(body, start_time, stop_time, step_size, center)
-    try:
-        with urllib.request.urlopen(url, timeout=timeout) as response:
-            payload = response.read().decode("utf-8")
-    except OSError as error:
-        raise HorizonsError(f"Horizons not reachable: {error}") from error
-
-    return parse_vectors(payload)
+    records, _, _ = fetch_ephemeris(
+        body, start_time, stop_time, step_size, center, timeout
+    )
+    return records
 
 
-def cache_path(name):
-    return os.path.join(CACHE_DIR, f"{name}.json")
+def retrieved_at():
+    """Timestamp for a retrieval, in UTC and to the second."""
+    return (
+        datetime.datetime.now(datetime.timezone.utc)
+        .replace(microsecond=0)
+        .isoformat()
+        .replace("+00:00", "Z")
+    )
 
 
-def save_cache(name, payload):
-    """Stores a retrieval in the cache."""
-    os.makedirs(CACHE_DIR, exist_ok=True)
-    with open(cache_path(name), "w", encoding="utf-8") as handle:
+def cache_path(name, directory=None):
+    return os.path.join(directory or CACHE_DIR, f"{name}.json")
+
+
+def save_cache(name, payload, directory=None):
+    """Stores a retrieval in the cache. Returns the path written."""
+    path = cache_path(name, directory)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
         json.dump(payload, handle, indent=2)
         handle.write("\n")
+    return path
 
 
-def load_cache(name):
+def load_cache(name, directory=None):
     """Loads a cached retrieval."""
-    path = cache_path(name)
+    path = cache_path(name, directory)
     if not os.path.exists(path):
         raise HorizonsError(
-            f"No cache named {name!r} in {CACHE_DIR}. A fetch command is "
-            f"still missing (WI-015 in docs/work-items.md); manoeuvre caches "
-            f"are produced by detect_maneuvers.py."
+            f"No cache named {name!r} in {os.path.dirname(path)}. Rebuild the "
+            f"caches of a scenario with the `fetch` command."
         )
     with open(path, encoding="utf-8") as handle:
         return json.load(handle)
 
 
-def available_caches():
-    if not os.path.isdir(CACHE_DIR):
+def available_caches(directory=None):
+    directory = directory or CACHE_DIR
+    if not os.path.isdir(directory):
         return []
     return sorted(
         os.path.splitext(entry)[0]
-        for entry in os.listdir(CACHE_DIR)
+        for entry in os.listdir(directory)
         if entry.endswith(".json")
     )
 

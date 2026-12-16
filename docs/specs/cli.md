@@ -15,9 +15,9 @@ scenario key and works from any directory.
 | `orbital list` | – | Lists available scenarios with name, epoch, number of bodies/burns/milestones |
 | `orbital run <scenario> [--view matplotlib\|pygame\|none] [--until T]` | `main.py`, `main_matplotlib.py`, `main_rust_accelerated.py`, `main_matplotlib_rust.py` | Runs a scenario, optionally with a live view |
 | `orbital verify [<scenario>...] [--json]` | `verification.py` | Milestone and tracking report |
-| `orbital target <scenario> --maneuver N [--lower m --upper m] [--apply]` | `targeting.py` | Searches a manoeuvre target |
-| `orbital detect-burns <scenario> [--step 30m] [--threshold 5]` | `detect_maneuvers.py` | Derives burns from the reference ephemeris |
-| `orbital fetch <scenario> [--refresh]` | (missing today) | Downloads Horizons data into the cache |
+| `orbital target <scenario> [--maneuver N] [--lower m --upper m] [--until s] [--apply]` | `targeting.py` | Searches a manoeuvre target; defaults from the scenario's `search` block |
+| `orbital detect-burns <scenario> [--step 30m] [--threshold 5]` | `detect_maneuvers.py` | Derives burns from the reference ephemeris; span, grid and bodies from the scenario |
+| `orbital fetch <scenario> [--only CACHE] [--kind KIND] [--output-dir DIR] [--refresh] [--compare]` | (missing before) | Rebuilds the Horizons caches the scenario declares |
 | `orbital figures [--only name]` | `make_figures.py` | Regenerates README figures |
 | `orbital animate [<scenario>] [--preview]` | `make_animations.py` | Regenerates animations |
 | `orbital bench [<scenario>] [--steps N]` | `test_rust_integration.py`, benchmark mode of the viewers | Python vs Rust timing |
@@ -55,7 +55,10 @@ not the CLI; see WI-019.
   into the repository's `docs/` tree, which only makes sense inside the
   checkout, so they live in `tools/` (`python tools/make_figures.py`,
   `python tools/make_animations.py`).
-- `orbital fetch` does not exist yet; it is WI-015.
+- `orbital fetch` writes only caches that do not exist yet; `--refresh`
+  replaces existing ones, `--compare` fetches and reports the difference
+  from the committed cache without writing, and `--output-dir` writes
+  elsewhere so a rebuild can be inspected before it replaces anything.
 - `verify --json` does not exist yet; it is part of WI-010.
 - `--backend` is implemented on `run`; `verify`, `target` and
   `detect-burns` use the automatic choice. `bench` always times both.

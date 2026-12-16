@@ -1,0 +1,174 @@
+{
+  "epoch": "2023-07-14T10:00:00 TDB",
+  "jd": 2460139.916666667,
+  "frame": "Ecliptic J2000; Sun, Earth, Moon relative to the solar-system barycentre, Chandrayaan-3 geocentric",
+  "source": "JPL Horizons, Chandrayaan-3 lander (-158)",
+  "provenance": {
+    "fetched_at": "2026-12-16T20:04:13Z",
+    "queries": [
+      {
+        "body": "Sun",
+        "parameters": {
+          "COMMAND": "10",
+          "CENTER": "500@0",
+          "START_TIME": "2023-07-14 10:00",
+          "STOP_TIME": "2023-08-23 00:00",
+          "STEP_SIZE": "1",
+          "EPHEM_TYPE": "VECTORS",
+          "VEC_TABLE": "2",
+          "OUT_UNITS": "KM-S",
+          "REF_PLANE": "ECLIPTIC",
+          "OBJ_DATA": "NO",
+          "MAKE_EPHEM": "YES"
+        },
+        "response": {
+          "api_version": "1.2",
+          "target_body_source": "DE441",
+          "target_body": "Sun (10)",
+          "center_body_source": "DE441",
+          "center_body": "Solar System Barycenter (0)",
+          "start_time": "A.D. 2023-Jul-14 10:00:00.0000 TDB",
+          "stop_time": "A.D. 2023-Aug-23 00:00:00.0000 TDB",
+          "step_size": "1 steps",
+          "output_units": "KM-S",
+          "reference_frame": "Ecliptic of J2000.0"
+        }
+      },
+      {
+        "body": "Earth",
+        "parameters": {
+          "COMMAND": "399",
+          "CENTER": "500@0",
+          "START_TIME": "2023-07-14 10:00",
+          "STOP_TIME": "2023-08-23 00:00",
+          "STEP_SIZE": "1",
+          "EPHEM_TYPE": "VECTORS",
+          "VEC_TABLE": "2",
+          "OUT_UNITS": "KM-S",
+          "REF_PLANE": "ECLIPTIC",
+          "OBJ_DATA": "NO",
+          "MAKE_EPHEM": "YES"
+        },
+        "response": {
+          "api_version": "1.2",
+          "target_body_source": "DE441",
+          "target_body": "Earth (399)",
+          "center_body_source": "DE441",
+          "center_body": "Solar System Barycenter (0)",
+          "start_time": "A.D. 2023-Jul-14 10:00:00.0000 TDB",
+          "stop_time": "A.D. 2023-Aug-23 00:00:00.0000 TDB",
+          "step_size": "1 steps",
+          "output_units": "KM-S",
+          "reference_frame": "Ecliptic of J2000.0"
+        }
+      },
+      {
+        "body": "Moon",
+        "parameters": {
+          "COMMAND": "301",
+          "CENTER": "500@0",
+          "START_TIME": "2023-07-14 10:00",
+          "STOP_TIME": "2023-08-23 00:00",
+          "STEP_SIZE": "1",
+          "EPHEM_TYPE": "VECTORS",
+          "VEC_TABLE": "2",
+          "OUT_UNITS": "KM-S",
+          "REF_PLANE": "ECLIPTIC",
+          "OBJ_DATA": "NO",
+          "MAKE_EPHEM": "YES"
+        },
+        "response": {
+          "api_version": "1.2",
+          "target_body_source": "DE441",
+          "target_body": "Moon (301)",
+          "center_body_source": "DE441",
+          "center_body": "Solar System Barycenter (0)",
+          "start_time": "A.D. 2023-Jul-14 10:00:00.0000 TDB",
+          "stop_time": "A.D. 2023-Aug-23 00:00:00.0000 TDB",
+          "step_size": "1 steps",
+          "output_units": "KM-S",
+          "reference_frame": "Ecliptic of J2000.0"
+        }
+      },
+      {
+        "body": "Chandrayaan-3",
+        "parameters": {
+          "COMMAND": "-158",
+          "CENTER": "500@399",
+          "START_TIME": "2023-07-14 10:00",
+          "STOP_TIME": "2023-08-23 00:00",
+          "STEP_SIZE": "1",
+          "EPHEM_TYPE": "VECTORS",
+          "VEC_TABLE": "2",
+          "OUT_UNITS": "KM-S",
+          "REF_PLANE": "ECLIPTIC",
+          "OBJ_DATA": "NO",
+          "MAKE_EPHEM": "YES"
+        },
+        "response": {
+          "api_version": "1.2",
+          "target_body_source": "chandrayaan-3_lander_mer",
+          "target_body": "Chandrayaan-3 (LANDER spacecraft) (-158)",
+          "center_body_source": "DE441",
+          "center_body": "Earth (399)",
+          "start_time": "A.D. 2023-Jul-14 10:00:00.0000 TDB",
+          "stop_time": "A.D. 2023-Aug-23 00:00:00.0000 TDB",
+          "step_size": "1 steps",
+          "output_units": "KM-S",
+          "eop_file": "eop.261215.p270313",
+          "reference_frame": "Ecliptic of J2000.0"
+        }
+      }
+    ]
+  },
+  "states": {
+    "Sun": {
+      "location": [
+        -1294918201.523207,
+        -236737902.5743163,
+        32123882.809315722
+      ],
+      "velocity": [
+        5.286076160848548,
+        -14.30546065958814,
+        0.0001072733498974632
+      ]
+    },
+    "Earth": {
+      "location": [
+        54223661632.478676,
+        -141814044996.1794,
+        38973030.977644034
+      ],
+      "velocity": [
+        27264.744363042697,
+        10744.158380893801,
+        -1.5038594720167
+      ]
+    },
+    "Moon": {
+      "location": [
+        54335162067.050804,
+        -141435692274.7629,
+        62682458.99410546
+      ],
+      "velocity": [
+        26322.05288153743,
+        11059.661572447281,
+        64.15929625580486
+      ]
+    },
+    "Chandrayaan-3": {
+      "location": [
+        5995178.6593212,
+        -13438096.04192449,
+        223573.6769543837
+      ],
+      "velocity": [
+        5851.433501633858,
+        -1918.988113965846,
+        -245.7208762561282
+      ]
+    }
+  }
+}

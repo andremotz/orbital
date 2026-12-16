@@ -12,9 +12,14 @@ trans-lunar injection is varied until the closest approach to the Moon is as
 small as possible. This is the same thing mission planning does, just with
 fewer parameters.
 
+Which manoeuvre is searched, between which bounds, how far to propagate and
+which body to approach all come from the scenario: the burn carries a
+`search` block (docs/specs/scenario-format.md §4). Nothing here knows about a
+particular mission.
+
 Usage:
-    python targeting.py chandrayaan2            # search and show the result
-    python targeting.py chandrayaan2 --apply    # write it into the scenario
+    <prog> target chandrayaan2            # search and show the result
+    <prog> target chandrayaan2 --apply    # write it into the scenario
 """
 
 import argparse
@@ -25,16 +30,16 @@ import sys
 import numpy as np
 
 from orbital.rust_integration import RustAcceleratedIntegrator
-from orbital.scenario import SCENARIO_DIR, load_named_scenario
+from orbital.scenario import SCENARIO_DIR, ScenarioError, load_named_scenario
 
-# Beyond this distance a run counts as a miss. The value lies far above the
-# Moon's Hill sphere of 61,524 km, so that the search still sees a gradient
-# even from a bad starting point.
+# Beyond this distance a run counts as a miss. The value lies far above any
+# lunar sphere of influence, so that the search still sees a gradient even
+# from a bad starting point.
 MISS_PENALTY = 1.0e9
 
 
 def closest_approach(
-    scenario_name, target_apoapsis, maneuver_index, until, time_step=60.0, chaser="Moon"
+    scenario_name, target_apoapsis, maneuver_index, until, time_step=60.0, chaser=None
 ):
     """Closest approach to `chaser` when the manoeuvre is given this target.
 
@@ -45,8 +50,10 @@ def closest_approach(
     scenario = load_named_scenario(scenario_name)
     integrator = RustAcceleratedIntegrator(use_rust=True)
 
-    probe = _probe(scenario)
-    target = scenario.body(chaser)
+    probe = scenario.spacecraft()
+    target = scenario.body(
+        chaser or _search_of(scenario, maneuver_index)["approach_to"]
+    )
     probe.list_maneuvers[maneuver_index].target_apoapsis = float(target_apoapsis)
 
     # Disable the manoeuvres after the one being solved: they are designed
@@ -81,7 +88,15 @@ def closest_approach(
     return smallest, moment
 
 
-def solve(scenario_name, maneuver_index, bounds, until, samples=13, tolerance=1.0e6):
+def solve(
+    scenario_name,
+    maneuver_index,
+    bounds,
+    until,
+    samples=13,
+    tolerance=1.0e6,
+    chaser=None,
+):
     """Searches for the target apogee with the closest lunar approach.
 
     First a coarse grid, then a refinement around the best point. The grid is
@@ -100,7 +115,9 @@ def solve(scenario_name, maneuver_index, bounds, until, samples=13, tolerance=1.
     )
     scores = []
     for value in grid:
-        distance, moment = closest_approach(scenario_name, value, maneuver_index, until)
+        distance, moment = closest_approach(
+            scenario_name, value, maneuver_index, until, chaser=chaser
+        )
         scores.append(distance)
         print(
             f"    ra = {value / 1e3:>9,.0f} km  ->  {distance / 1e3:>10,.0f} km "
@@ -117,23 +134,50 @@ def solve(scenario_name, maneuver_index, bounds, until, samples=13, tolerance=1.
     )
 
     result = minimize_scalar(
-        lambda value: closest_approach(scenario_name, value, maneuver_index, until)[0],
+        lambda value: closest_approach(
+            scenario_name, value, maneuver_index, until, chaser=chaser
+        )[0],
         bracket=None,
         bounds=(left, right),
         method="bounded",
         options={"xatol": tolerance},
     )
 
-    distance, moment = closest_approach(scenario_name, result.x, maneuver_index, until)
+    distance, moment = closest_approach(
+        scenario_name, result.x, maneuver_index, until, chaser=chaser
+    )
     return float(result.x), distance, moment
 
 
-def _probe(scenario):
-    """The body that performs manoeuvres -- the spacecraft."""
-    for body in scenario.bodies:
-        if body.list_maneuvers:
-            return body
-    raise ValueError("No body with manoeuvres in the scenario")
+def _search_of(scenario, maneuver_index):
+    """The search block of a manoeuvre, or a clear complaint that there is none."""
+    maneuvers = scenario.spacecraft().list_maneuvers
+    if not 0 <= maneuver_index < len(maneuvers):
+        raise ScenarioError(
+            f"Scenario {scenario.name!r} has {len(maneuvers)} manoeuvres, so "
+            f"index {maneuver_index} does not exist"
+        )
+
+    search = maneuvers[maneuver_index].search
+    if search is None:
+        searched = [index for index, _ in scenario.searched_maneuvers()]
+        raise ScenarioError(
+            f"Manoeuvre {maneuver_index} of {scenario.name!r} carries no "
+            f"'search' block. Searched manoeuvres: "
+            f"{searched or 'none -- add bounds to the scenario'}"
+        )
+    return search
+
+
+def _default_maneuver(scenario):
+    """The one manoeuvre the scenario marks as searchable."""
+    searched = scenario.searched_maneuvers()
+    if len(searched) != 1:
+        raise ScenarioError(
+            f"Scenario {scenario.name!r} marks {len(searched)} manoeuvres with "
+            f"a 'search' block; name one with --maneuver"
+        )
+    return searched[0][0]
 
 
 def apply_to_scenario(scenario_name, maneuver_index, target_apoapsis, note):
@@ -154,43 +198,52 @@ def apply_to_scenario(scenario_name, maneuver_index, target_apoapsis, note):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("scenario", default="chandrayaan2", nargs="?")
+    parser.add_argument("scenario")
     parser.add_argument(
         "--maneuver",
         type=int,
-        default=4,
-        help="Index of the manoeuvre to solve (default: TLI)",
+        help="Index of the manoeuvre to solve (default: the one the scenario marks)",
     )
-    parser.add_argument("--lower", type=float, default=3.8e8)
-    parser.add_argument("--upper", type=float, default=6.0e8)
+    parser.add_argument("--lower", type=float, help="default: from the scenario")
+    parser.add_argument("--upper", type=float, help="default: from the scenario")
     parser.add_argument(
         "--until",
         type=float,
-        default=2.9e6,
-        help="How far to propagate, in seconds",
+        help="How far to propagate, in seconds (default: from the scenario)",
     )
     parser.add_argument(
         "--apply", action="store_true", help="Write the result into the scenario"
     )
     args = parser.parse_args(argv)
 
-    print(f"Target search for {args.scenario}, manoeuvre {args.maneuver}:")
+    scenario = load_named_scenario(args.scenario)
+    index = args.maneuver if args.maneuver is not None else _default_maneuver(scenario)
+    search = _search_of(scenario, index)
+    lower = args.lower if args.lower is not None else search["lower"]
+    upper = args.upper if args.upper is not None else search["upper"]
+    until = args.until if args.until is not None else search["until"]
+    chaser = search["approach_to"]
+
+    print(f"Target search for {args.scenario}, manoeuvre {index}:")
     target, distance, moment = solve(
-        args.scenario, args.maneuver, (args.lower, args.upper), args.until
+        args.scenario, index, (lower, upper), until, chaser=chaser
     )
 
     print()
     print(f"  Target apogee     {target / 1e3:,.0f} km")
-    print(f"  Lunar approach    {distance / 1e3:,.0f} km at day {moment / 86400:.2f}")
-    print("  Moon Hill radius  61,524 km")
+    print(
+        f"  Approach to {chaser}  {distance / 1e3:,.0f} km at day {moment / 86400:.2f}"
+    )
+    if search["hill_radius"] is not None:
+        print(f"  {chaser} Hill radius  {search['hill_radius'] / 1e3:,.0f} km")
 
     if args.apply:
         apply_to_scenario(
             args.scenario,
-            args.maneuver,
+            index,
             target,
-            "From a target search for the closest lunar approach, not measured "
-            "from the flown trajectory -- see targeting.py",
+            f"From a target search for the closest approach to the {chaser}, "
+            f"not measured from the flown trajectory -- see targeting.py",
         )
     return 0
 
