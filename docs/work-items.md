@@ -271,15 +271,15 @@ every front end, with no non-finite states.
   media to Git LFS / release assets.
 - **`.gitignore`** is the generic Python template (Django, Flask, Scrapy,
   Celery …). Trim it; add `rust_kernel/target/`, `.venv/`, `.ruff_cache/`.
-- **LICENSE** is the full GPL text; state the licence and SPDX id in the
-  README and in `pyproject.toml`/`Cargo.toml`.
+- **LICENSE** is the full GPL text; state the SPDX id in
+  `pyproject.toml`/`Cargo.toml` once the licence decision (GPL vs MIT) is
+  made. The README states GPLv3 since 2026-12.
 - **CONTRIBUTING.md**: setup, how to run the layers of verification, how to
   add a scenario, commit conventions, the ADR/spec/work-item workflow.
-- **CHANGELOG.md** and a first tag (`v0.1.0`) now that WI-001–WI-003 are in.
-- **CITATION / data attribution**: JPL Horizons and DE440/441 as data sources.
-- **README**: put result and animation first, setup second, the derivations
-  after; link to `docs/`.
-- **Dependabot** (or Renovate) for pip, cargo and GitHub Actions.
+- ~~CHANGELOG.md~~ (done 2026-12-16; the `v0.1.0` tag follows the merge).
+- ~~CITATION / data attribution~~ (CITATION.cff, done 2026-12-16).
+- ~~README: result and animation first~~ (done 2026-12-16).
+- ~~Dependabot~~ for pip, cargo and GitHub Actions (done 2026-12-16).
 - **Type hints** on the public API and a `mypy`/`pyright` job, once WI-007 has
   settled the shapes.
 - **Move to `pytest`**: parametrised tests, markers for slow tests (the suite

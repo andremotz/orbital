@@ -1,0 +1,53 @@
+# Changelog
+
+All notable changes to this project are documented here. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
+follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] — 2026-12-16
+
+First tagged release. Everything before this lived on master without
+versions; the highlights, in the order they were built:
+
+### Added
+
+- RK4 integration of all bodies simultaneously (fixed 60 s step), 3D state
+  vectors in the ecliptic J2000 frame, standard gravitational parameters
+  (GM) and Earth's J2 oblateness.
+- Missions as JSON scenarios with provenance and known limitations
+  (Chandrayaan-2, Artemis II), real initial states and flown trajectories
+  from JPL Horizons, cached for offline runs.
+- Burn profiles derived from the flown trajectories (`orbital
+  detect-burns`): all six published ISRO manoeuvres recovered to within
+  minutes; Artemis II's TLI at 388.3 m/s against the published 388 m/s.
+- Closed-loop targeting: burns name a target apoapsis and solve their Δv at
+  ignition; `orbital target` searches the trans-lunar injection target.
+- Layered verification (`orbital verify`): analytic kernel checks, mission
+  milestones (`verified` vs `aspirational`), and tracking against the real
+  trajectory — ballistic phase within 545 km after three days.
+- Optional Rust kernel (PyO3) for the RK4 step, held to the Python
+  reference by parity tests (1e-12 one step, 1e-9 over 5,000 steps).
+- Installable package (`pip install .`) with src layout, bundled scenario
+  and ephemeris data, and the Rust kernel as an optional extension module
+  built by setuptools-rust.
+- One CLI: `orbital list | verify | run | target | detect-burns | bench`;
+  one matplotlib viewer with a Python/Rust backend switch.
+- CI across Python 3.10–3.14 on Linux and macOS: ruff, the full suite with
+  the kernel required, and both mission verifications.
+- Architecture decision records, specs and a work-item backlog under
+  `docs/`.
+
+### Changed
+
+- The whole project speaks English (ADR-0012); translation commits are
+  listed in `.git-blame-ignore-revs`.
+
+### Removed
+
+- The pygame viewers and the duplicated matplotlib entry points — one
+  viewer remains, with the backend as an option.
+
+[Unreleased]: https://github.com/andremotz/orbital/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/andremotz/orbital/releases/tag/v0.1.0
