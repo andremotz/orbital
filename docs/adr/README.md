@@ -20,10 +20,12 @@ of the commit that introduced the decision.
 | [0009](0009-event-triggered-maneuvers.md) | Fire manoeuvres on orbital events, not by the clock | Accepted |
 | [0010](0010-closed-loop-apoapsis-targeting.md) | Closed-loop targeting: burns name a target apoapsis | Accepted |
 | [0011](0011-layered-verification.md) | Layered verification with verified and aspirational milestones | Accepted |
-| [0012](0012-english-as-single-project-language.md) | English as the single project language | Proposed |
-| [0013](0013-installable-package-and-single-cli.md) | Installable package with a single CLI | Proposed |
-| [0014](0014-separate-scenario-definition-from-run-state.md) | Separate scenario definition from run state | Proposed |
+| [0012](0012-english-as-single-project-language.md) | English as the single project language | Accepted |
+| [0013](0013-installable-package-and-single-cli.md) | Installable package with a single CLI | Accepted |
+| [0014](0014-separate-scenario-definition-from-run-state.md) | Separate scenario definition from run state | Accepted |
 | [0015](0015-adaptive-step-size-integration.md) | Adaptive step-size integration | Proposed |
+| [0016](0016-docs-site-with-mkdocs-on-github-pages.md) | Docs site with MkDocs on GitHub Pages | Accepted |
+| [0017](0017-web-demo-replays-exported-runs.md) | Web demo replays exported simulation runs | Accepted |
 
 ## Template
 

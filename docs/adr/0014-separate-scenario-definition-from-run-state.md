@@ -1,6 +1,6 @@
 # ADR-0014: Separate scenario definition from run state
 
-- Status: Proposed
+- Status: Accepted (2026-12-16)
 - Date: 2026-11-22
 
 ## Context

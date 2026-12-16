@@ -31,6 +31,9 @@ ID.
 | [WI-020](#wi-020-error-budget-and-further-perturbations) | Error budget and further perturbations | L | WI-010 |
 | [WI-021](#wi-021-collision-response) | Collision response | S | WI-007 |
 | [WI-022](#wi-022-repository-hygiene) | Repository hygiene | S | – |
+| [WI-023](#wi-023-documentation-site) | Documentation site | S | WI-013 |
+| [WI-024](#wi-024-web-demo) | Web demo | M | – |
+| [WI-025](#wi-025-a-third-mission) | A third mission | M | WI-015, WI-009 |
 
 ---
 
@@ -323,3 +326,44 @@ every front end, with no non-finite states.
   settled the shapes.
 - **Move to `pytest`**: parametrised tests, markers for slow tests (the suite
   takes ~40 s, most of it full mission runs) and for tests needing the kernel.
+
+### WI-023: Documentation site
+
+**Why / what.** ADR-0016. Publish `docs/` with MkDocs (Material theme) on
+GitHub Pages, deployed by a workflow on pushes to master. Front page is a
+quickstart; navigation groups ADRs, specs and the mission write-ups. A `docs`
+extra pins mkdocs and the theme.
+
+**Acceptance.** The site builds in CI (`mkdocs build --strict`, so a broken
+internal link fails the build). The repository's homepage field points at the
+site. Every ADR and spec is reachable from the navigation.
+
+### WI-024: Web demo
+
+**Why / what.** ADR-0017. A script exports a verified mission run —
+timestamps, body positions, burn events, plus the Horizons ground-truth
+track — as downsampled JSON. A static page (no framework, no server) under
+the docs site animates it: play/pause, time scrubbing, zoom, burns marked,
+simulation and ground truth distinguishable. A visible label states that
+this is a replay of a recorded simulation run.
+
+**Acceptance.** The page loads from GitHub Pages with < 2 MB of data,
+animates Chandrayaan-2 and Artemis II, and works in a current Firefox,
+Chrome and mobile Safari. Regenerating the JSON is one documented command,
+and a test asserts the export stays in sync with the scenario (same burn
+count, same duration).
+
+### WI-025: A third mission
+
+**Why / what.** Every new mission is currently blocked on hand-built caches
+(WI-015) and mission-specific code (WI-009). Once those are done, add one
+more mission as scenario + caches only. Candidate check order: a mission
+whose trajectory exists in Horizons as a spacecraft ephemeris covering the
+phase of interest (query the Horizons lookup API first — do not assume; the
+Apollo-era missions are not all available). Fallback candidates with known
+Horizons coverage: Artemis I (`-1023`), CAPSTONE, Danuri/KPLO, Hakuto-R,
+SLIM, Chandrayaan-3.
+
+**Acceptance.** The new mission runs through `verification.py` with at least
+the ballistic-phase tracking reported, milestones at least `aspirational`,
+and no code change outside `data/`.
