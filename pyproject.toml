@@ -18,7 +18,7 @@ dependencies = [
 # (animations additionally need ffmpeg on the PATH)
 viz = ["matplotlib>=3.5"]
 # the target search (`orbital target`)
-targeting = ["scipy>=1.11"]
+targeting = ["scipy>=1.15.3"]
 # linting and formatting; pinned, so a ruff release cannot turn CI red
 lint = ["ruff==0.17.6"]
 # the documentation site (ADR-0016); pinned for the same reason
