@@ -1,6 +1,6 @@
 import numpy as np
 
-from data.constants import DIMENSIONS
+from orbital.constants import DIMENSIONS
 
 
 def accelerations(positions, mus):

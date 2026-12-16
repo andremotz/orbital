@@ -11,13 +11,13 @@ import time
 
 import numpy as np
 
-from data.constants import DIMENSIONS
-from models.state import State
-from physics.integrator import step as python_step
-from physics.mission import mission_accelerations
+from orbital.constants import DIMENSIONS
+from orbital.models.state import State
+from orbital.physics.integrator import step as python_step
+from orbital.physics.mission import mission_accelerations
 
 try:
-    import orbital_rust_kernel
+    from orbital import _kernel as orbital_rust_kernel
 
     RUST_AVAILABLE = True
 except ImportError as e:

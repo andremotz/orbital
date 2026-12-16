@@ -23,9 +23,9 @@ import sys
 
 import numpy as np
 
-from data.horizons import HorizonsError, load_cache
-from data.scenario import load_named_scenario
-from rust_integration import RustAcceleratedIntegrator
+from orbital.horizons import HorizonsError, load_cache
+from orbital.rust_integration import RustAcceleratedIntegrator
+from orbital.scenario import load_named_scenario
 
 # Running time and frame rate. 25 frames per second look smooth without the
 # 500 individual frames bloating the GIF unnecessarily.
@@ -175,7 +175,7 @@ def build_animation(mission_key, data, reference_seconds, reference_positions):
     import matplotlib.pyplot as plt
     from matplotlib.animation import FuncAnimation
 
-    from rendering.plotstyle import (
+    from orbital.viz.plotstyle import (
         ACCENT,
         BACKGROUND,
         FOREGROUND,

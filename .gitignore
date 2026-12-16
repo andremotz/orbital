@@ -103,9 +103,9 @@ venv.bak/
 # mypy
 .mypy_cache/
 
-# Compiled Rust kernel (produced by build_rust_kernel.sh)
-orbital_rust_kernel.so
-orbital_rust_kernel.dylib
+# Compiled Rust kernel (built by pip via setuptools-rust)
+src/orbital/_kernel*.so
+src/orbital/_kernel*.pyd
 
 # Weitere lokale virtuelle Umgebungen
 venv_python312/

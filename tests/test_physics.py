@@ -10,26 +10,22 @@ Run with:  python -m unittest discover tests
 """
 
 import math
-import os
-import sys
 import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from data.constants import CONST_GRAVITY, DIMENSIONS, GM_EARTH, GM_SUN
-from models.maneuver import Maneuver
-from models.massive_object import MassiveObject
-from models.oblateness import Oblateness
-from models.state import State
-from physics.gravity import (
+from orbital.constants import CONST_GRAVITY, DIMENSIONS, GM_EARTH, GM_SUN
+from orbital.models.maneuver import Maneuver
+from orbital.models.massive_object import MassiveObject
+from orbital.models.oblateness import Oblateness
+from orbital.models.state import State
+from orbital.physics.gravity import (
     accelerations,
     get_acceleration,
     oblateness_accelerations,
 )
-from physics.integrator import step
-from physics.mission import get_mission_acceleration
+from orbital.physics.integrator import step
+from orbital.physics.mission import get_mission_acceleration
 
 MASS_SUN = 1.989e30
 AU = 1.5e11

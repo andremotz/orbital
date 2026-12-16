@@ -1,6 +1,6 @@
 import numpy as np
 
-from data.constants import DIMENSIONS
+from orbital.constants import DIMENSIONS
 
 from .elements import time_to_periapsis
 

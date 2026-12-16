@@ -7,17 +7,14 @@ checked as a value in the scenario.
 
 import math
 import os
-import sys
 import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from data.constants import GM_EARTH, GM_MOON
-from data.scenario import ScenarioError, load_named_scenario, load_scenario
-from models.maneuver import Maneuver
-from physics.elements import elements_from_state, time_to_periapsis
+from orbital.constants import GM_EARTH, GM_MOON
+from orbital.models.maneuver import Maneuver
+from orbital.physics.elements import elements_from_state, time_to_periapsis
+from orbital.scenario import ScenarioError, load_named_scenario, load_scenario
 from tests.test_scenario import MINIMAL_BODY, write_scenario
 
 
@@ -144,7 +141,9 @@ class TestVisVivaResolution(unittest.TestCase):
             time_duration=100.0,
             target_apoapsis=4.2e7,
             relative_to="Earth",
-            trigger=__import__("models.trigger", fromlist=["x"]).TimeTrigger(0.0),
+            trigger=__import__("orbital.models.trigger", fromlist=["x"]).TimeTrigger(
+                0.0
+            ),
         )
         maneuver.resolve(location, velocity, GM_EARTH)
         self.assertIsNotNone(maneuver.resolved_delta_v)

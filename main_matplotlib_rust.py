@@ -5,13 +5,13 @@ import matplotlib.animation as animation
 import matplotlib.pyplot as plt
 import numpy as np
 
-from data.celestial_objects import get_massive_objects
-
-# Import modular components
-from rendering.utils import project_to_ecliptic
+from orbital.celestial_objects import get_massive_objects
 
 # Import Rust integration
-from rust_integration import PerformanceBenchmark, RustAcceleratedIntegrator
+from orbital.rust_integration import PerformanceBenchmark, RustAcceleratedIntegrator
+
+# Import modular components
+from orbital.viz.utils import project_to_ecliptic
 
 
 class RustOrbitVisualizer:

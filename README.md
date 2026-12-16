@@ -12,7 +12,7 @@ It was the Indian Space Agency’s Chandrayaan-2 mission that another time picke
 - Correct Runge-Kutta 4th order, integrating all bodies simultaneously (verified 4th order convergence)
 - 3D state vectors, so inclined orbits are representable — the Moon's orbit carries its real 5.145° tilt against the ecliptic
 - Rust kernel via PyO3 for the RK4 step, held to the Python path by parity tests — agreement to 1e-12 relative for one step and 1e-9 over 5,000 steps, not bit-identical, since the summation order differs. The step itself is 5.7x faster (about 15x with J2); a full Chandrayaan-2 run gains only 1.8x, because the manoeuvre logic stays in Python — see [RUST_INTEGRATION.md](RUST_INTEGRATION.md)
-- Mission- & object-data moved from source-code to external JSON config (`data/scenarios/`)
+- Mission- & object-data moved from source-code to external JSON config (`src/orbital/scenarios/`)
 - NASA Horizons integration — real initial states, and Chandrayaan-2's actually flown trajectory as ground truth
 - Burn profile derived *from* that trajectory: propagating ballistically between ephemeris samples and booking the unexplained velocity change as Δv recovers all six published ISRO manoeuvres to within minutes
 - Earth's J2 oblateness, and standard gravitational parameters (GM) instead of mass × G
@@ -142,15 +142,18 @@ pip install -e ".[dev]"             # numpy, matplotlib, scipy, pygame
 
 Only numpy is needed for the simulation and the test suite; the extras are
 `viz` (matplotlib — viewers, figures, animations), `pygame`, and `targeting`
-(scipy). Animations also need `ffmpeg` on the PATH. The install only pulls in
-dependencies — the scripts run from the checkout.
+(scipy). Animations also need `ffmpeg` on the PATH. The install gives you the
+`orbital` package — scenarios and Horizons caches included, so
+`from orbital.scenario import load_named_scenario` works from anywhere. When
+a Rust toolchain is on the PATH, the same install also builds the optional
+Rust kernel (`orbital._kernel`).
 
 ```bash
 python -m unittest discover tests        # full test suite
 ruff check . && ruff format --check .    # lint and formatting, as CI runs them
 python verification.py chandrayaan2      # mission verification report (one scenario;
                                          #   without an argument, the first alphabetically)
-./build_rust_kernel.sh                   # optional: build the Rust kernel
+./build_rust_kernel.sh                   # optional: (re)build the Rust kernel and verify the import
 python main_matplotlib.py                # matplotlib visualisation
 python targeting.py chandrayaan2         # search the TLI target (needs scipy; --apply writes it)
 python detect_maneuvers.py               # derive Chandrayaan-2's burns from Horizons (online)
@@ -162,8 +165,8 @@ The Rust kernel needs a Rust toolchain. `targeting.py` and
 `verification.py` use it when it is built and fall back to Python otherwise;
 see [RUST_INTEGRATION.md](RUST_INTEGRATION.md).
 
-Simulation data lives in `data/scenarios/*.json` — all SI units, with sources
-and known limitations recorded alongside the values.
+Simulation data lives in `src/orbital/scenarios/*.json` — all SI units, with
+sources and known limitations recorded alongside the values.
 
 ## animations
 

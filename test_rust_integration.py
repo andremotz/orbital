@@ -19,7 +19,7 @@ def test_rust_import():
     print("🧪 Testing Rust kernel import...")
 
     try:
-        from rust_integration import (  # noqa: F401 -- availability probe
+        from orbital.rust_integration import (  # noqa: F401 -- availability probe
             PerformanceBenchmark,
             RustAcceleratedIntegrator,
         )
@@ -38,7 +38,7 @@ def test_integrator_creation():
     print("\n🧪 Testing integrator creation...")
 
     try:
-        from rust_integration import RustAcceleratedIntegrator
+        from orbital.rust_integration import RustAcceleratedIntegrator
 
         # Test both modes
         rust_integrator = RustAcceleratedIntegrator(use_rust=True)
@@ -60,7 +60,7 @@ def test_benchmark_creation():
     print("\n🧪 Testing benchmark creation...")
 
     try:
-        from rust_integration import PerformanceBenchmark
+        from orbital.rust_integration import PerformanceBenchmark
 
         PerformanceBenchmark()
         print("✅ Benchmark created successfully")
@@ -75,7 +75,7 @@ def test_simulation_data():
     print("\n🧪 Testing simulation data...")
 
     try:
-        from data.celestial_objects import get_massive_objects
+        from orbital.celestial_objects import get_massive_objects
 
         objects = get_massive_objects()
         print(f"✅ {len(objects)} celestial bodies loaded:")
@@ -97,7 +97,7 @@ def test_rust_kernel_direct():
     print("\n🧪 Testing Rust kernel directly...")
 
     try:
-        import orbital_rust_kernel
+        from orbital import _kernel as orbital_rust_kernel
 
         # Create test data
         # The kernel expects GM, not the mass -- see data/constants.py
@@ -135,8 +135,8 @@ def run_performance_test():
     print("\n🧪 Running performance test...")
 
     try:
-        from data.celestial_objects import get_massive_objects
-        from rust_integration import RustAcceleratedIntegrator
+        from orbital.celestial_objects import get_massive_objects
+        from orbital.rust_integration import RustAcceleratedIntegrator
 
         objects = get_massive_objects()
         integrator = RustAcceleratedIntegrator(use_rust=True)

@@ -83,8 +83,8 @@ def test_performance_comparison():
     print("\n🧪 Testing performance comparison...")
 
     try:
-        from data.celestial_objects import get_massive_objects
         from main_matplotlib_rust import RustOrbitVisualizer
+        from orbital.celestial_objects import get_massive_objects
 
         objects = get_massive_objects()
 
@@ -201,7 +201,7 @@ def test_benchmark_integration():
 
     try:
         from main_matplotlib_rust import RustOrbitVisualizer
-        from rust_integration import PerformanceBenchmark
+        from orbital.rust_integration import PerformanceBenchmark
 
         visualizer = RustOrbitVisualizer(use_rust=True)
         benchmark = PerformanceBenchmark()

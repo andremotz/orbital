@@ -5,17 +5,13 @@ is checked is the logic before that: the time grid, the view tracking, and
 that the mission entries match the scenarios.
 """
 
-import os
-import sys
 import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 import make_animations
-from data.horizons import load_cache
-from data.scenario import load_named_scenario
+from orbital.horizons import load_cache
+from orbital.scenario import load_named_scenario
 
 
 class TestTiming(unittest.TestCase):

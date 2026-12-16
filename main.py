@@ -2,12 +2,12 @@ from collections import defaultdict
 
 import pygame
 
-from data.celestial_objects import get_massive_objects
+from orbital.celestial_objects import get_massive_objects
 
 # Import modular components
-from data.constants import HEIGHT, WIDTH
-from physics.integrator import step
-from rendering.renderer import pygame_draw
+from orbital.constants import HEIGHT, WIDTH
+from orbital.physics.integrator import step
+from orbital.viz.renderer import pygame_draw
 
 
 def main():
