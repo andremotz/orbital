@@ -1,4 +1,4 @@
-"""Tests für die Zündlogik: Manöver an Bahnereignissen statt nach der Uhr."""
+"""Tests for the ignition logic: manoeuvres on orbital events rather than the clock."""
 
 import math
 import os
@@ -22,7 +22,7 @@ from tests.test_physics import make_object
 
 
 def elliptical_orbit(periapsis=6.6e6, apoapsis=5.2e7):
-    """Erde plus Sonde auf einer Ellipse, Sonde startet im Periapsis."""
+    """Earth plus a probe on an ellipse, the probe starting at periapsis."""
     semi_major_axis = (periapsis + apoapsis) / 2.0
     speed = math.sqrt(GM_EARTH * (2.0 / periapsis - 1.0 / semi_major_axis))
 
@@ -43,7 +43,7 @@ def elliptical_orbit(periapsis=6.6e6, apoapsis=5.2e7):
 
 
 class TestTimeToPeriapsis(unittest.TestCase):
-    """Die Vorhersage, auf der die ganze Zündlogik ruht."""
+    """The prediction on which the whole ignition logic rests."""
 
     def test_at_periapsis_a_full_period_remains(self):
         bodies, period = elliptical_orbit()
@@ -54,10 +54,10 @@ class TestTimeToPeriapsis(unittest.TestCase):
         self.assertAlmostEqual(remaining / period, 1.0, places=9)
 
     def test_prediction_matches_the_integrated_orbit(self):
-        """Die vorhergesagte Zeit muss zum tatsächlichen Durchgang passen."""
+        """The predicted time must match the actual pass."""
         bodies, period = elliptical_orbit()
 
-        # Ein Stück weiterfliegen, dann vorhersagen
+        # Fly on for a bit, then predict
         elapsed = 0.0
         for _ in range(2000):
             step(bodies, 10.0, elapsed)
@@ -86,7 +86,7 @@ class TestTimeToPeriapsis(unittest.TestCase):
 
 
 class TestTriggers(unittest.TestCase):
-    """Auslöser einzeln betrachtet."""
+    """The triggers considered individually."""
 
     def test_time_trigger_fires_at_its_time(self):
         maneuver = Maneuver(
@@ -102,7 +102,7 @@ class TestTriggers(unittest.TestCase):
         self.assertEqual(maneuver.activated_at, 500.0)
 
     def test_periapsis_trigger_waits_for_the_pass(self):
-        """Auf einer Ellipse darf erst kurz vor dem Periapsis gezündet werden."""
+        """On an ellipse ignition may only happen shortly before periapsis."""
         bodies, period = elliptical_orbit()
         duration = 600.0
         maneuver = Maneuver(
@@ -119,16 +119,16 @@ class TestTriggers(unittest.TestCase):
                 step(bodies, 10.0, elapsed)
                 elapsed += 10.0
 
-        self.assertIsNotNone(maneuver.activated_at, "Auslöser hat nie gezündet")
+        self.assertIsNotNone(maneuver.activated_at, "Trigger never fired")
 
-        # Der Brennschluss soll um das Periapsis liegen: gezündet wird eine
-        # halbe Brenndauer davor
+        # The burn cutoff should fall around periapsis: ignition happens half
+        # a burn duration before it
         state = bodies[1].getLatestState()
         remaining = time_to_periapsis(state.vec_location, state.vec_velocity, GM_EARTH)
         self.assertLessEqual(remaining, duration / 2.0 + 10.0)
 
     def test_periapsis_trigger_respects_after(self):
-        """Vor `after` darf nichts passieren, auch nicht an einem Periapsis."""
+        """Before `after` nothing may happen, not even at a periapsis."""
         bodies, period = elliptical_orbit()
         maneuver = Maneuver(
             time_duration=600.0,
@@ -163,7 +163,7 @@ class TestTriggers(unittest.TestCase):
         first = maneuver.activated_at
         self.assertIsNotNone(first)
 
-        # Auch nach weiteren Umläufen bleibt es beim ersten Zündzeitpunkt
+        # Even after further revolutions the first ignition time stands
         self.assertEqual(maneuver.activated_at, first)
 
     def test_reset_allows_a_second_run(self):
@@ -179,7 +179,7 @@ class TestTriggers(unittest.TestCase):
 
     def test_config_rejects_unknown_trigger(self):
         with self.assertRaises(ValueError):
-            trigger_from_config({"type": "sonnenaufgang"}, "Test")
+            trigger_from_config({"type": "sunrise"}, "Test")
 
     def test_config_requires_reference_for_periapsis(self):
         with self.assertRaises(ValueError):
@@ -187,14 +187,13 @@ class TestTriggers(unittest.TestCase):
 
 
 class TestOberthEffect(unittest.TestCase):
-    """Der eigentliche Zweck der Zündlogik.
+    """The actual purpose of the ignition logic.
 
-    Der Energiezuwachs eines Manövers ist v * dv: er wächst mit der
-    Geschwindigkeit, die das Fahrzeug beim Brennen ohnehin hat. Am Periapsis
-    ist sie am grössten, also bringt dasselbe Delta-v dort die meiste Energie.
-    Das ist der Grund, Manöver an das Periapsis zu koppeln statt an die Uhr --
-    und es lässt sich an der grossen Halbachse ablesen, die unmittelbar an der
-    Energie hängt.
+    The energy gain of a manoeuvre is v * dv: it grows with the speed the
+    vehicle already has while burning. At periapsis that speed is greatest,
+    so the same delta-v yields the most energy there. That is the reason to
+    couple manoeuvres to the periapsis rather than to the clock -- and it can
+    be read off the semi-major axis, which is tied directly to the energy.
     """
 
     def burn_at(self, when, period, use_trigger):
@@ -219,29 +218,29 @@ class TestOberthEffect(unittest.TestCase):
             step(bodies, 30.0, elapsed)
             elapsed += 30.0
 
-        self.assertIsNotNone(maneuver.activated_at, "Manöver zündete nie")
+        self.assertIsNotNone(maneuver.activated_at, "Manoeuvre never fired")
         state = probe.getLatestState()
         return elements_from_state(state.vec_location, state.vec_velocity, GM_EARTH)
 
     def test_periapsis_burn_adds_more_energy_than_apoapsis_burn(self):
         _, period = elliptical_orbit()
 
-        # Die Bahn startet im Periapsis, das Apoapsis liegt eine halbe Periode später
+        # The orbit starts at periapsis; apoapsis comes half a period later
         at_apoapsis = self.burn_at(period * 0.5, period, use_trigger=False)
         at_periapsis = self.burn_at(None, period, use_trigger=True)
 
-        # Gemessen liegt der Vorteil bei rund 26 Prozent: 37.945 km gegen
-        # 30.226 km grosse Halbachse für dasselbe Delta-v von 150 m/s.
+        # Measured, the advantage is about 26 percent: a semi-major axis of
+        # 37,945 km versus 30,226 km for the same delta-v of 150 m/s.
         ratio = at_periapsis.semi_major_axis / at_apoapsis.semi_major_axis
         self.assertGreater(
             ratio,
             1.15,
-            f"Zündung am Periapsis bringt nur Faktor {ratio:.2f} mehr Energie "
-            f"als am Apoapsis -- dann wäre die Zündlogik kaum wirksam",
+            f"Igniting at periapsis yields only a factor {ratio:.2f} more energy "
+            f"than at apoapsis -- the ignition logic would be barely effective",
         )
 
     def test_periapsis_burn_lifts_the_apoapsis(self):
-        """Ein prograder Burn im Periapsis hebt die Gegenseite der Bahn."""
+        """A prograde burn at periapsis raises the opposite side of the orbit."""
         bodies, period = elliptical_orbit()
         before = elements_from_state(
             bodies[1].getLatestState().vec_location,
@@ -269,12 +268,12 @@ class TestOberthEffect(unittest.TestCase):
         )
 
         self.assertGreater(after.apoapsis, before.apoapsis * 1.1)
-        # Das Periapsis bleibt dabei nahezu unverändert
+        # The periapsis stays almost unchanged in the process
         self.assertAlmostEqual(after.periapsis / before.periapsis, 1.0, delta=0.05)
 
 
 class TestScenarioTriggers(unittest.TestCase):
-    """Die Zündlogik im mitgelieferten Szenario."""
+    """The ignition logic in the bundled scenario."""
 
     def test_earth_raising_burns_are_triggered(self):
         scenario = load_named_scenario("chandrayaan2")
@@ -288,8 +287,8 @@ class TestScenarioTriggers(unittest.TestCase):
                 self.assertIsInstance(maneuver.trigger, PeriapsisTrigger)
                 self.assertIsNone(maneuver.activated_at)
 
-        # Die fünf erdnahen Anhebungen und der TLI zünden am Erdperigäum,
-        # der Mondorbit-Einschuss am mondnächsten Punkt
+        # The five Earth-bound raising burns and the TLI fire at Earth perigee,
+        # the lunar orbit insertion at the point closest to the Moon
         references = [m.trigger.reference for m in triggered]
         self.assertEqual(references, ["Earth"] * 5 + ["Moon"])
 

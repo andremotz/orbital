@@ -1,23 +1,23 @@
-"""Auslöser, die bestimmen, wann ein Manöver zündet.
+"""Triggers that determine when a manoeuvre ignites.
 
-Ein Manöver zu fester Absolutzeit zu zünden ist die einfachste, aber
-schlechteste Wahl. Eine Bahnanhebung wirkt fast ausschliesslich im Periapsis,
-wo die Geschwindigkeit am höchsten ist: dasselbe Delta-v bringt dort ein
-Vielfaches der Energie ein wie sonstwo auf der Bahn. Driftet die Bahn auch nur
-leicht, trifft ein Manöver nach der Uhr das Periapsis nicht mehr, und die
-Anhebung bleibt aus -- genau daran scheiterte der offene Nachflug der
-Chandrayaan-2-Mission.
+Igniting a manoeuvre at a fixed absolute time is the simplest but worst
+choice. An orbit raise acts almost exclusively at periapsis, where the
+velocity is highest: the same delta-v adds a multiple of the energy there
+compared to anywhere else on the orbit. If the orbit drifts even slightly, a
+manoeuvre by the clock no longer hits periapsis, and the raise fails to
+happen -- exactly this is what the open-loop re-flight of the Chandrayaan-2
+mission failed on.
 
-Echte Missionen zünden an Bahnereignissen und korrigieren laufend nach. Diese
-Auslöser bilden den ersten Teil davon ab.
+Real missions ignite at orbital events and correct continuously. These
+triggers model the first part of that.
 """
 
 
 class Trigger:
-    """Gemeinsame Schnittstelle aller Auslöser."""
+    """Common interface of all triggers."""
 
     def should_activate(self, context):
-        """True, wenn das Manöver in diesem Schritt beginnen soll."""
+        """True if the manoeuvre should begin in this step."""
         raise NotImplementedError
 
     def describe(self):
@@ -25,7 +25,7 @@ class Trigger:
 
 
 class TimeTrigger(Trigger):
-    """Zündet zu einer festen Zeit seit Simulationsbeginn."""
+    """Ignites at a fixed time since the start of the simulation."""
 
     def __init__(self, time_start):
         self.time_start = float(time_start)
@@ -38,22 +38,21 @@ class TimeTrigger(Trigger):
 
 
 class PeriapsisTrigger(Trigger):
-    """Zündet so, dass der Brennschluss um das Periapsis herum liegt.
+    """Ignites such that burnout lies around periapsis.
 
-    `after` gibt die Freigabe, `skip` überspringt danach noch so viele
-    Durchgänge. Gezündet wird eine halbe Brenndauer vor dem Durchgang, sodass
-    der Schub symmetrisch um das Periapsis liegt -- so wird ein realer Burn
-    geflogen.
+    `after` gives the release, `skip` skips that many further passes after
+    it. Ignition happens half a burn duration before the pass, so that the
+    thrust lies symmetrically around periapsis -- this is how a real burn is
+    flown.
 
-    Warum es `skip` braucht und eine blosse Zeitschranke nicht genügt: die
-    Umlaufzeit der Simulation weicht von der wirklichen ab, und der Fehler
-    summiert sich über die Umläufe. Bei Chandrayaan-2 waren es 2072 s je
-    Umlauf; nach vier Umläufen lag das simulierte Periapsis fast drei Stunden
-    vor dem wirklichen. Eine Freigabe, die auf den geplanten Zeitpunkt
-    gerechnet ist, fällt dann zwischen zwei Durchgänge -- der richtige liegt
-    davor und wird ausgeschlossen, gezündet wird ein voller Umlauf später.
-    Wer stattdessen zählt, trifft den gemeinten Durchgang auch dann, wenn er
-    sich zeitlich verschoben hat.
+    Why `skip` is needed and a mere time threshold does not suffice: the
+    orbital period of the simulation deviates from the real one, and the
+    error accumulates over the orbits. For Chandrayaan-2 it was 2072 s per
+    orbit; after four orbits the simulated periapsis lay almost three hours
+    before the real one. A release computed for the planned time then falls
+    between two passes -- the right one lies before it and is excluded, and
+    ignition happens a full orbit later. Counting instead hits the intended
+    pass even when it has shifted in time.
     """
 
     def __init__(self, reference, after=0.0, skip=0):
@@ -64,7 +63,7 @@ class PeriapsisTrigger(Trigger):
         self._previous_remaining = None
 
     def reset(self):
-        """Verwirft die gezählten Durchgänge für einen erneuten Lauf."""
+        """Discards the counted passes for a fresh run."""
         self._seen = 0
         self._previous_remaining = None
 
@@ -73,9 +72,9 @@ class PeriapsisTrigger(Trigger):
         if remaining is None:
             return False
 
-        # Ein Durchgang ist überschritten, wenn die Restzeit springt: kurz
-        # davor geht sie gegen null, unmittelbar danach steht wieder ein
-        # ganzer Umlauf aus.
+        # A pass has been crossed when the remaining time jumps: shortly
+        # before, it approaches zero; immediately after, a whole orbit is
+        # pending again.
         if (
             self._previous_remaining is not None
             and remaining > self._previous_remaining
@@ -84,7 +83,7 @@ class PeriapsisTrigger(Trigger):
         self._previous_remaining = remaining
 
         if context.time < self.after:
-            # Vor der Freigabe zählt nichts; erst ab hier wird gezählt
+            # Nothing counts before the release; counting starts only here
             self._seen = 0
             return False
 
@@ -96,28 +95,27 @@ class PeriapsisTrigger(Trigger):
     def describe(self):
         if self.skip:
             return (
-                f"{self.skip + 1}. Periapsis um {self.reference} "
-                f"nach t = {self.after:.0f}s"
+                f"periapsis no. {self.skip + 1} about {self.reference} "
+                f"after t = {self.after:.0f}s"
             )
-        return f"Periapsis um {self.reference} nach t = {self.after:.0f}s"
+        return f"periapsis about {self.reference} after t = {self.after:.0f}s"
 
 
 def trigger_from_config(raw, context):
-    """Baut einen Auslöser aus der Szenario-Angabe."""
+    """Builds a trigger from the scenario specification."""
     kind = raw.get("type")
     if kind == "time":
         if "time_start" not in raw:
-            raise ValueError(f"{context}: 'time' braucht 'time_start'")
+            raise ValueError(f"{context}: 'time' requires 'time_start'")
         return TimeTrigger(raw["time_start"])
 
     if kind == "periapsis":
         if "reference" not in raw:
-            raise ValueError(f"{context}: 'periapsis' braucht 'reference'")
+            raise ValueError(f"{context}: 'periapsis' requires 'reference'")
         return PeriapsisTrigger(
             raw["reference"], raw.get("after", 0.0), raw.get("skip", 0)
         )
 
     raise ValueError(
-        f"{context}: unbekannter Ausloeser {kind!r}, erlaubt sind "
-        f"'time' und 'periapsis'"
+        f"{context}: unknown trigger {kind!r}, allowed are 'time' and 'periapsis'"
     )

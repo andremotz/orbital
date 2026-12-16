@@ -6,7 +6,7 @@ from .elements import time_to_periapsis
 
 
 class TriggerContext:
-    """Was ein Auslöser über den aktuellen Zustand wissen muss."""
+    """What a trigger needs to know about the current state."""
 
     def __init__(self, body, time, duration, all_bodies):
         self.body = body
@@ -15,7 +15,7 @@ class TriggerContext:
         self.all_bodies = all_bodies
 
     def time_to_periapsis(self, reference_name):
-        """Sekunden bis zum nächsten Periapsis um `reference_name`."""
+        """Seconds until the next periapsis about `reference_name`."""
         reference = _find_body(self.all_bodies, reference_name)
         if reference is None:
             return None
@@ -30,11 +30,11 @@ class TriggerContext:
 
 
 def update_schedule(all_bodies, time):
-    """Prüft für jedes noch nicht gezündete Manöver, ob es jetzt beginnt.
+    """Checks, for every manoeuvre not yet ignited, whether it starts now.
 
-    Muss vor der Kraftberechnung eines Schritts laufen, damit ein in diesem
-    Schritt ausgelöstes Manöver auch wirkt. `mission_accelerations` erledigt
-    das; wer den Schub selbst zusammenstellt, muss es selbst aufrufen.
+    Must run before a step's force computation, so that a manoeuvre triggered
+    in this step takes effect as well. `mission_accelerations` takes care of
+    that; whoever assembles the thrust themselves must call it themselves.
     """
     for body in all_bodies:
         for maneuver in body.list_maneuvers:
@@ -51,11 +51,11 @@ def update_schedule(all_bodies, time):
 
 
 def _resolve_target(maneuver, body, all_bodies):
-    """Legt das Delta-v eines Zielmanövers beim Zünden ein für alle Mal fest.
+    """Fixes the delta-v of a target manoeuvre once and for all at ignition.
 
-    Bewusst nur einmal und nicht in jedem Schritt: würde das Delta-v laufend
-    neu bestimmt, verfolgte der Burn sein eigenes Ziel, das er gerade
-    verschiebt -- er hörte nie auf, sich selbst nachzuregeln.
+    Deliberately only once and not in every step: if the delta-v were
+    redetermined continuously, the burn would chase its own target, which it
+    is in the process of shifting -- it would never stop readjusting itself.
     """
     if maneuver.target_apoapsis is None:
         return
@@ -63,12 +63,13 @@ def _resolve_target(maneuver, body, all_bodies):
     reference = _find_body(all_bodies, maneuver.target_reference)
     if reference is None:
         raise ValueError(
-            f"Zielmanöver braucht einen Bezugskörper; "
-            f"'target_reference' ist {maneuver.target_reference!r}"
+            f"Target manoeuvre requires a reference body; "
+            f"'target_reference' is {maneuver.target_reference!r}"
         )
 
-    # Brennt das Manöver um das Periapsis herum, muss dort gerechnet werden --
-    # nicht am Zündpunkt, der eine halbe Brenndauer weiter draussen liegt.
+    # If the manoeuvre burns around periapsis, the computation must be done
+    # there -- not at the ignition point, which lies half a burn duration
+    # further out.
     trigger = maneuver.trigger
     at_periapsis = (
         getattr(trigger, "reference", None) == maneuver.target_reference
@@ -87,7 +88,7 @@ def _resolve_target(maneuver, body, all_bodies):
 
 
 def mission_accelerations(all_bodies, time):
-    """Schub aller Körper als (n, d)-Array, nach Aktualisierung der Auslöser."""
+    """Thrust of all bodies as an (n, d) array, after updating the triggers."""
     update_schedule(all_bodies, time)
     return np.array(
         [get_mission_acceleration(body, time, all_bodies) for body in all_bodies],
@@ -96,15 +97,14 @@ def mission_accelerations(all_bodies, time):
 
 
 def get_mission_acceleration(massive_object, time, all_bodies=None):
-    """Beschleunigung durch aktive Manöver in m/s^2.
+    """Acceleration due to active manoeuvres in m/s^2.
 
-    `time` ist die verstrichene Simulationszeit in Sekunden -- nicht die
-    Schrittweite. Ein Manöver ist aktiv, solange `time` innerhalb von
-    [Zündzeitpunkt, Zündzeitpunkt + time_duration) liegt.
+    `time` is the elapsed simulation time in seconds -- not the step size. A
+    manoeuvre is active as long as `time` lies within
+    [ignition time, ignition time + time_duration).
 
-    `all_bodies` wird gebraucht, wenn ein Manöver seine Richtung auf einen
-    anderen Körper bezieht; ohne die Liste bleibt nur das absolute
-    Bezugssystem.
+    `all_bodies` is needed when a manoeuvre relates its direction to another
+    body; without the list, only the absolute reference frame remains.
     """
     vec_acceleration = np.zeros(DIMENSIONS)
     state = massive_object.getLatestState()
@@ -125,15 +125,15 @@ def get_mission_acceleration(massive_object, time, all_bodies=None):
 
 
 def _burn_direction(maneuver, state, all_bodies):
-    """Einheitsvektor des Schubs, oder None wenn er unbestimmt ist.
+    """Unit vector of the thrust, or None if it is undetermined.
 
-    Ohne explizite Richtung brennt das Triebwerk prograd, also entlang der
-    Geschwindigkeit. Entscheidend ist dabei das Bezugssystem: bei einer
-    Erdumlaufbahn ist die absolute Geschwindigkeit von der Bahngeschwindigkeit
-    der Erde um die Sonne dominiert (rund 29,8 km/s gegenüber einigen km/s im
-    Orbit). "Prograd" im absoluten System zeigt deshalb regelmässig in eine
-    ganz andere Richtung als prograd im Orbit -- ein Bahnanhebungsmanöver
-    würde so zur Bremsung. `maneuver.relative_to` benennt den Bezugskörper.
+    Without an explicit direction the engine burns prograde, i.e. along the
+    velocity. The reference frame is decisive here: in an Earth orbit the
+    absolute velocity is dominated by the Earth's orbital velocity around the
+    Sun (around 29.8 km/s versus a few km/s in orbit). "Prograde" in the
+    absolute frame therefore regularly points in a completely different
+    direction than prograde in the orbit -- an orbit-raising manoeuvre would
+    thus turn into braking. `maneuver.relative_to` names the reference body.
     """
     vec_direction = maneuver.direction
 
@@ -160,4 +160,4 @@ def _find_body(all_bodies, name):
         if body.name == name:
             return body
 
-    raise ValueError(f"Manöver bezieht sich auf unbekannten Körper {name!r}")
+    raise ValueError(f"Manoeuvre refers to unknown body {name!r}")

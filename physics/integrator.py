@@ -7,16 +7,16 @@ from .mission import mission_accelerations
 
 
 def step(list_massiveObject, time_step, time=0.0):
-    """Integriert alle Körper mit RK4 um einen Zeitschritt weiter.
+    """Integrates all bodies forward by one time step with RK4.
 
-    Anders als eine körperweise Integration zieht diese Funktion das gesamte
-    System gemeinsam durch die vier RK4-Stufen. Nur so sehen die
-    Zwischenstufen einen konsistenten Zustand -- würde man Körper
-    nacheinander fortschreiben, sähe der zweite Körper den ersten bereits im
-    neuen Zeitschritt.
+    Unlike a body-by-body integration, this function pulls the entire system
+    through the four RK4 stages together. Only then do the intermediate
+    stages see a consistent state -- if bodies were advanced one after
+    another, the second body would already see the first in the new time
+    step.
 
-    `time` ist die verstrichene Simulationszeit in Sekunden und entscheidet,
-    welche Manöver in diesem Schritt aktiv sind.
+    `time` is the elapsed simulation time in seconds and decides which
+    manoeuvres are active in this step.
     """
     positions = np.array(
         [obj.getLatestState().vec_location for obj in list_massiveObject], dtype=float
@@ -26,9 +26,9 @@ def step(list_massiveObject, time_step, time=0.0):
     )
     mus = np.array([obj.mu for obj in list_massiveObject], dtype=float)
 
-    # Schub wird einmal für den gesamten Schritt bestimmt: Manöver sind über
-    # ihre Dauer konstant, und ein Zeitschritt ist kurz gegen die Brenndauer.
-    # Dabei werden zugleich die Auslöser geprüft.
+    # Thrust is determined once for the entire step: manoeuvres are constant
+    # over their duration, and a time step is short compared to the burn
+    # duration. The triggers are checked at the same time.
     thrust = mission_accelerations(list_massiveObject, time)
 
     has_oblateness = any(
@@ -36,10 +36,10 @@ def step(list_massiveObject, time_step, time=0.0):
     )
 
     def derivatives(pos, vel):
-        """Liefert (dx/dt, dv/dt) für den übergebenen Systemzustand."""
+        """Returns (dx/dt, dv/dt) for the given system state."""
         acceleration = accelerations(pos, mus) + thrust
         if has_oblateness:
-            # Positionsabhängig, muss also in jeder Stufe neu bestimmt werden
+            # Position-dependent, so it must be recomputed in every stage
             acceleration = acceleration + oblateness_accelerations(
                 pos, list_massiveObject
             )

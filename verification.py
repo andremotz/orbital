@@ -1,16 +1,16 @@
-"""Schicht 2 der Verifikation: Missions-Szenarien gegen historische Meilensteine.
+"""Layer 2 of the verification: mission scenarios against historical milestones.
 
-Anders als die Kernel-Verifikation in `tests/test_kernel_verification.py` misst
-diese Schicht nicht das Integrationsverfahren, sondern das Gesamtmodell:
-Startzustände, Manöverprofil und Physik zusammen. Ein verfehlter Meilenstein
-sagt deshalb für sich genommen nichts über die Korrektheit des Kernels aus.
+Unlike the kernel verification in `tests/test_kernel_verification.py`, this
+layer does not measure the integration method but the model as a whole:
+initial states, burn profile and physics together. A missed milestone
+therefore says nothing, by itself, about the correctness of the kernel.
 
-Meilensteine tragen dafür einen Status:
-  verified     -- das Modell soll den Punkt treffen; Abweichung ist ein Fehler.
-  aspirational -- historisch belegtes Ziel, das das Modell derzeit nicht
-                  erreichen kann. Wird berichtet, nicht als Fehler gewertet.
+Milestones carry a status for that reason:
+  verified     -- the model is expected to hit the point; deviation is a failure.
+  aspirational -- historically documented target the model cannot currently
+                  reach. Reported, but not counted as a failure.
 
-Aufruf:  python verification.py [szenario]
+Usage:  python verification.py [scenario]
 """
 
 import math
@@ -23,13 +23,13 @@ from physics.elements import elements_from_state
 
 
 class MilestoneResult:
-    """Was an einem Meilenstein tatsächlich herauskam."""
+    """What actually came out at a milestone."""
 
     def __init__(self, milestone, actual_distance, reached=True):
         self.milestone = milestone
         self.actual_distance = actual_distance
-        # False, wenn der Lauf vorher abgebrochen ist -- dann ist der
-        # gemessene Abstand nur der letzte gültige Zustand, kein Ergebnis.
+        # False when the run was aborted earlier -- then the measured
+        # distance is only the last valid state, not a result.
         self.reached = reached
 
     @property
@@ -42,17 +42,17 @@ class MilestoneResult:
 
     @property
     def is_failure(self):
-        """Nur ein verfehlter 'verified'-Meilenstein ist ein Fehler."""
+        """Only a missed 'verified' milestone counts as a failure."""
         return self.milestone.status == "verified" and not self.within_tolerance
 
 
 class Collision:
-    """Zwei Körper sind einander näher gekommen als die Summe ihrer Radien.
+    """Two bodies have come closer than the sum of their radii.
 
-    Die Simulation kennt keine Kollisionsantwort -- die Körper fliegen
-    einfach weiter und werden an der 1/r^2-Singularität auf unphysikalische
-    Geschwindigkeiten beschleunigt. Alles nach diesem Zeitpunkt ist wertlos,
-    deshalb muss der Fall gemeldet und nicht überrechnet werden.
+    The simulation has no collision response -- the bodies simply fly on
+    and are accelerated to unphysical velocities at the 1/r^2 singularity.
+    Everything after that moment is worthless, so the case must be reported
+    rather than integrated through.
     """
 
     def __init__(self, time, name_a, name_b, distance):
@@ -63,13 +63,13 @@ class Collision:
 
     def __repr__(self):
         return (
-            f"<Collision {self.name_a}/{self.name_b} bei t={self.time:.0f}s, "
-            f"Abstand {self.distance:.0f} m>"
+            f"<Collision {self.name_a}/{self.name_b} at t={self.time:.0f}s, "
+            f"distance {self.distance:.0f} m>"
         )
 
 
 def find_collision(bodies, time):
-    """Erster Körperdurchdringung im aktuellen Zustand, sonst None."""
+    """First pair of interpenetrating bodies in the current state, else None."""
     positions = np.array([body.getLatestState().vec_location for body in bodies])
     radii = np.array([body.radius for body in bodies])
 
@@ -92,7 +92,7 @@ def _distance_between(scenario_bodies, name_a, name_b):
 
 
 def verify_scenario(scenario, time_step=None, integrator=None):
-    """Läuft das Szenario ab und wertet jeden Meilenstein aus."""
+    """Runs the scenario and evaluates every milestone."""
     if not scenario.milestones:
         return []
 
@@ -102,7 +102,7 @@ def verify_scenario(scenario, time_step=None, integrator=None):
 
         integrator = RustAcceleratedIntegrator(use_rust=True)
 
-    # Meilensteine der Reihe nach abarbeiten, damit ein Lauf genügt
+    # Work through the milestones in order, so a single run suffices
     pending = sorted(scenario.milestones, key=lambda m: m.time)
     results = []
     collision = None
@@ -130,9 +130,9 @@ def verify_scenario(scenario, time_step=None, integrator=None):
 
 
 def format_report(scenario, results, collision=None):
-    """Baut einen lesbaren Bericht über einen Verifikationslauf."""
+    """Builds a readable report of a verification run."""
     lines = [
-        f"Szenario: {scenario.name}",
+        f"Scenario: {scenario.name}",
         "=" * 70,
     ]
     if scenario.description:
@@ -141,71 +141,69 @@ def format_report(scenario, results, collision=None):
     if collision is not None:
         lines += [
             "",
-            "ABBRUCH: Körperdurchdringung",
+            "ABORTED: bodies interpenetrate",
             "-" * 70,
-            f"  {collision.name_a} und {collision.name_b} bei t={collision.time:,.0f}s"
-            f" ({collision.time / 86400:.2f} Tage), Abstand {collision.distance / 1e3:,.1f} km.",
-            "  Die Simulation kennt keine Kollisionsantwort. Alle Werte nach",
-            "  diesem Zeitpunkt sind unphysikalisch und werden nicht bewertet.",
+            f"  {collision.name_a} and {collision.name_b} at t={collision.time:,.0f}s"
+            f" ({collision.time / 86400:.2f} days), distance {collision.distance / 1e3:,.1f} km.",
+            "  The simulation has no collision response. All values after",
+            "  this moment are unphysical and are not evaluated.",
         ]
 
-    lines += ["", "Meilensteine", "-" * 70]
+    lines += ["", "Milestones", "-" * 70]
     for result in results:
         milestone = result.milestone
         if not result.reached:
             mark = "n/a"
         elif milestone.status == "verified":
-            mark = "OK" if result.within_tolerance else "FEHLER"
+            mark = "OK" if result.within_tolerance else "FAIL"
         else:
-            mark = "OK" if result.within_tolerance else "offen"
+            mark = "OK" if result.within_tolerance else "open"
 
         lines.append(
             f"[{mark:6}] {milestone.name}  ({milestone.date or f't={milestone.time:.0f}s'})"
         )
         lines.append(
-            f"           erwartet {milestone.expected_distance / 1e3:14,.1f} km"
+            f"           expected {milestone.expected_distance / 1e3:14,.1f} km"
             f"  +/- {milestone.tolerance / 1e3:,.1f} km"
         )
         if result.reached:
             lines.append(
-                f"           gemessen {result.actual_distance / 1e3:14,.1f} km"
-                f"  Abweichung {result.error / 1e3:,.1f} km"
+                f"           measured {result.actual_distance / 1e3:14,.1f} km"
+                f"  deviation {result.error / 1e3:,.1f} km"
             )
         else:
-            lines.append("           nicht ausgewertet -- Lauf vorher abgebrochen")
+            lines.append("           not evaluated -- run aborted earlier")
         if milestone.status == "aspirational":
             lines.append(
-                "           Status: historisches Ziel, vom Modell nicht erreichbar"
+                "           Status: historical target, not reachable by the model"
             )
         if milestone.note:
             lines.append(f"           {milestone.note}")
         lines.append("")
 
     if scenario.limitations:
-        lines += ["Bekannte Grenzen des Modells", "-" * 70]
+        lines += ["Known limitations of the model", "-" * 70]
         for limitation in scenario.limitations:
             lines.append(f"  * {limitation}")
         lines.append("")
 
     failures = [result for result in results if result.is_failure]
     if collision is not None:
-        lines.append("ERGEBNIS: Lauf wegen Körperdurchdringung abgebrochen")
+        lines.append("RESULT: run aborted because bodies interpenetrate")
     elif failures:
-        lines.append(
-            f"ERGEBNIS: {len(failures)} von {len(results)} Meilensteinen verfehlt"
-        )
+        lines.append(f"RESULT: {len(failures)} of {len(results)} milestones missed")
     else:
         verified = sum(1 for r in results if r.milestone.status == "verified")
         lines.append(
-            f"ERGEBNIS: alle {verified} pruefbaren Meilensteine eingehalten "
-            f"({len(results) - verified} als historisches Ziel vermerkt)"
+            f"RESULT: all {verified} checkable milestones met "
+            f"({len(results) - verified} recorded as historical targets)"
         )
 
     return "\n".join(lines)
 
 
 class TrackingSample:
-    """Ein Vergleichspunkt zwischen Simulation und realer Bahn."""
+    """One comparison point between the simulation and the real trajectory."""
 
     def __init__(self, elapsed, date, position_error, simulated, actual):
         self.elapsed = elapsed
@@ -234,14 +232,13 @@ def track_against_truth(
     time_step=None,
     integrator=None,
 ):
-    """Vergleicht einen Lauf mit der real geflogenen Bahn.
+    """Compares a run with the actually flown trajectory.
 
-    Die Referenz stammt aus JPL Horizons und ist relativ zu `center_name`
-    angegeben. Verglichen wird beides: der Abstand der Positionen und die
-    Bahnelemente. Letztere sind aussagekräftiger, sobald sich die Bahnen
-    zeitlich verschieben -- zwei identische Bahnen, die nur gegenphasig
-    durchlaufen werden, zeigen einen riesigen Positionsabstand bei
-    identischen Elementen.
+    The reference comes from JPL Horizons and is given relative to
+    `center_name`. Two things are compared: the distance between the
+    positions, and the orbital elements. The latter are more meaningful as
+    soon as the trajectories shift in time -- two identical orbits traversed
+    merely out of phase show a huge position gap with identical elements.
     """
     time_step = time_step or scenario.time_step
     if integrator is None:
@@ -291,13 +288,13 @@ def track_against_truth(
 
 
 def format_tracking_report(samples, maneuver_times=()):
-    """Bericht über die Übereinstimmung mit der realen Bahn."""
+    """Report on the agreement with the actually flown trajectory."""
     lines = [
-        "Vergleich mit der real geflogenen Bahn (JPL Horizons)",
+        "Comparison with the actually flown trajectory (JPL Horizons)",
         "=" * 78,
         "",
-        f"{'Zeitpunkt':<18}{'verstrichen':>12}{'Ortsfehler':>14}"
-        f"{'Perigaeum sim/ist':>22}{'Apogaeum sim/ist':>24}",
+        f"{'Date':<18}{'elapsed':>12}{'pos. error':>14}"
+        f"{'perigee sim/real':>22}{'apogee sim/real':>24}",
         "-" * 90,
     ]
 
@@ -307,8 +304,8 @@ def format_tracking_report(samples, maneuver_times=()):
     for sample in samples:
         if first_burn is not None and not marked_burn and sample.elapsed >= first_burn:
             lines.append(
-                f"{'':>18}--- ab hier wirken Manoever "
-                f"(erstes bei t={first_burn / 86400:.2f} d) ---"
+                f"{'':>18}--- manoeuvres act from here on "
+                f"(first at t={first_burn / 86400:.2f} d) ---"
             )
             marked_burn = True
 
@@ -316,7 +313,7 @@ def format_tracking_report(samples, maneuver_times=()):
             f"{sample.simulated.apoapsis / 1e3:>10.0f}/"
             f"{sample.actual.apoapsis / 1e3:<10.0f}"
             if not math.isinf(sample.actual.apoapsis)
-            else f"{'hyperbolisch':>21}"
+            else f"{'hyperbolic':>21}"
         )
         lines.append(
             f"{sample.date:<18}{sample.elapsed / 86400:>10.2f} d"
@@ -331,10 +328,10 @@ def format_tracking_report(samples, maneuver_times=()):
         worst = max(s.position_error for s in ballistic)
         lines += [
             "",
-            f"Rein ballistische Phase ({len(ballistic)} Vergleichspunkte bis zum "
-            f"ersten Manoever):",
-            f"  groesster Ortsfehler {worst / 1e3:.1f} km nach "
-            f"{ballistic[-1].elapsed / 86400:.2f} Tagen",
+            f"Purely ballistic phase ({len(ballistic)} comparison points up to the "
+            f"first manoeuvre):",
+            f"  largest position error {worst / 1e3:.1f} km after "
+            f"{ballistic[-1].elapsed / 86400:.2f} days",
         ]
 
     return "\n".join(lines)
@@ -345,7 +342,7 @@ def main(argv):
     if scenario_name is None:
         names = available_scenarios()
         if not names:
-            print("Keine Szenarien gefunden.")
+            print("No scenarios found.")
             return 1
         scenario_name = names[0]
 
@@ -361,7 +358,7 @@ def main(argv):
 
 
 def _print_tracking_if_available(scenario_name):
-    """Hängt den Vergleich mit der realen Bahn an, falls Referenzdaten da sind."""
+    """Appends the comparison with the real trajectory when reference data exist."""
     from data.horizons import HorizonsError, load_cache
 
     try:

@@ -4,3 +4,6 @@
 
 # Format the Python code with ruff (WI-004)
 944293af4abacb56bbad4e76006b9a480192b519
+
+# WI-013: translate the project to English (pure translation, no behaviour change)
+8cca4d36b4be9bd531f2c54fc44cd7b2b0089f00

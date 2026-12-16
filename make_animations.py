@@ -1,19 +1,18 @@
-"""Animiert den Verlauf einer Mission -- als Vorschau oder als Datei.
+"""Animates the course of a mission -- as a preview or as a file.
 
-Die Simulation wird einmal durchgerechnet und die Bahn dabei fein abgetastet;
-erst danach wird gezeichnet. Vorschau und Export teilen sich denselben
-Zeichenpfad, es kommt also genau das heraus, was die Vorschau zeigt.
+The simulation is computed once, sampling the trajectory finely along the
+way; only then is anything drawn. Preview and export share the same drawing
+path, so what comes out is exactly what the preview shows.
 
-Als Master entsteht ein MP4: H.264 komprimiert bei voller Qualität um ein
-Vielfaches besser als GIF, das nur 256 Farben kennt. Das GIF für die README
-wird daraus abgeleitet, mit einer auf den Inhalt zugeschnittenen Palette --
-ffmpeg liefert damit kleinere und sauberere Ergebnisse als ein direkter
-GIF-Export aus matplotlib.
+The master is an MP4: at full quality, H.264 compresses many times better
+than GIF, which only knows 256 colours. The GIF for the README is derived
+from it, with a palette tailored to the content -- that way ffmpeg produces
+smaller and cleaner results than a direct GIF export from matplotlib.
 
-Aufrufe:
-    python make_animations.py --preview artemis2     # ansehen, nichts schreiben
-    python make_animations.py                        # beide Missionen, MP4 + GIF
-    python make_animations.py --no-gif chandrayaan2  # nur der MP4-Master
+Usage:
+    python make_animations.py --preview artemis2     # watch, write nothing
+    python make_animations.py                        # both missions, MP4 + GIF
+    python make_animations.py --no-gif chandrayaan2  # only the MP4 master
 """
 
 import argparse
@@ -28,26 +27,26 @@ from data.horizons import HorizonsError, load_cache
 from data.scenario import load_named_scenario
 from rust_integration import RustAcceleratedIntegrator
 
-# Laufzeit und Bildrate. 25 Bilder je Sekunde wirken flüssig, ohne dass die
-# 500 Einzelbilder das GIF unnötig aufblähen.
+# Running time and frame rate. 25 frames per second look smooth without the
+# 500 individual frames bloating the GIF unnecessarily.
 DURATION_SECONDS = 20.0
 FRAMES_PER_SECOND = 25
 FRAME_COUNT = int(DURATION_SECONDS * FRAMES_PER_SECOND)
 
-# Die Bahn wird deutlich feiner abgetastet als Bilder gezeichnet werden. Sonst
-# geriete der Bahnschweif zum Vieleck: Chandrayaans früher Orbit dauert rund
-# 13,8 Stunden, bei 500 Bildern über 46 Tage entfielen darauf nur sechs Punkte.
+# The trajectory is sampled much more finely than frames are drawn. Otherwise
+# the orbital trail would turn into a polygon: Chandrayaan's early orbit takes
+# about 13.8 hours, and with 500 frames over 46 days it would get only six
+# points.
 SAMPLES_PER_FRAME = 12
 
-# Sichtfeld: Rand um die bisher durchflogene Ausdehnung, und wie träge der
-# Zoom nachzieht. Kleine Werte wirken ruhiger, brauchen aber länger, bis eine
-# neu gewonnene Bahnhöhe ganz im Bild ist.
+# Field of view: margin around the extent flown through so far, and how
+# sluggishly the zoom follows. Small values look calmer but take longer until
+# a newly gained orbital altitude fits fully into the frame.
 VIEW_MARGIN = 1.10
 ZOOM_SMOOTHING = 0.05
 
-# Die eingeblendeten Texte sind englisch, weil die Animationen in der README
-# stehen und diese englisch ist. Kommentare und Dokumentation bleiben deutsch
-# wie im übrigen Projekt.
+# The overlaid texts are in English because the animations are embedded in
+# the README, which is in English.
 MISSIONS = {
     "chandrayaan2": {
         "body": "Chandrayaan-2",
@@ -67,10 +66,10 @@ MISSIONS = {
 
 
 def simulate(mission_key):
-    """Rechnet die Mission durch und tastet Sonde und Mond fein ab.
+    """Computes the mission and samples probe and Moon finely.
 
-    Zurück kommen erdrelative Bahnen sowie die Zeitpunkte, zu denen Manöver
-    aktiv waren -- letztere, um die Zündungen im Bild markieren zu können.
+    Returns Earth-relative trajectories plus the instants at which manoeuvres
+    were active -- the latter so the burns can be marked in the picture.
     """
     mission = MISSIONS[mission_key]
     scenario = load_named_scenario(mission_key)
@@ -104,7 +103,7 @@ def simulate(mission_key):
         times[index] = elapsed
 
         if index % 1000 == 0:
-            print(f"    {index}/{sample_count} Stützstellen", flush=True)
+            print(f"    {index}/{sample_count} sample points", flush=True)
 
     return {
         "probe": probe_track,
@@ -116,7 +115,7 @@ def simulate(mission_key):
 
 
 def reference_track(mission_key, duration):
-    """Die tatsächlich geflogene Bahn, auf dasselbe Zeitraster gebracht."""
+    """The actually flown trajectory, brought onto the same time grid."""
     try:
         cache = load_cache(MISSIONS[mission_key]["truth"])
     except HorizonsError:
@@ -127,25 +126,25 @@ def reference_track(mission_key, duration):
     seconds = np.array([(r["jd"] - epoch) * 86400.0 for r in records])
     positions = np.array([r["location"][:2] for r in records])
 
-    # Nur den Abschnitt behalten, den auch die Simulation abdeckt
+    # Keep only the section the simulation covers as well
     inside = seconds <= duration
     return seconds[inside], positions[inside]
 
 
 def view_limits(probe, moon, times, reference_seconds, reference_positions):
-    """Sichtfeld je Bild: wächst mit der Bahn, zoomt aber nie zurück.
+    """Field of view per frame: grows with the trajectory, but never zooms back.
 
-    Der Zoom folgt der bisher grössten durchflogenen Entfernung. Ohne
-    Nachführung wären Chandrayaans frühe Erdumläufe unsichtbar -- zwischen
-    Startbahn und Mondabstand liegt ein Faktor 63. Ohne Glättung dagegen
-    ruckte das Bild bei jedem neuen Höchstwert.
+    The zoom follows the greatest distance flown through so far. Without
+    tracking, Chandrayaan's early Earth orbits would be invisible -- there is
+    a factor of 63 between the initial orbit and the lunar distance. Without
+    smoothing, on the other hand, the picture would jerk at every new maximum.
     """
     extent = np.maximum.accumulate(np.max(np.abs(probe), axis=1))
 
     if reference_positions is not None:
-        # Auch die reale Bahn soll ins Bild passen, sonst liefe sie heraus.
-        # Sie hat ihr eigenes, gröberes Zeitraster und wird dafür auf das der
-        # Simulation gebracht.
+        # The real trajectory has to fit into the frame too, or it would run
+        # out of it. It has its own, coarser time grid and is interpolated
+        # onto the simulation's grid for this.
         reference_extent = np.maximum.accumulate(
             np.max(np.abs(reference_positions), axis=1)
         )
@@ -153,9 +152,9 @@ def view_limits(probe, moon, times, reference_seconds, reference_positions):
             extent, np.interp(times, reference_seconds, reference_extent)
         )
 
-    # Mindestausdehnung, damit die ersten Bilder nicht auf einen Punkt zoomen.
-    # Bewusst klein gehalten: an den Mondabstand gekoppelt wäre der Startorbit
-    # von Chandrayaan-2 nur ein Fleck in der Bildmitte.
+    # Minimum extent so the first frames do not zoom onto a single point.
+    # Deliberately kept small: tied to the lunar distance, Chandrayaan-2's
+    # initial orbit would be nothing but a speck in the middle of the frame.
     extent = np.maximum(extent, 1.5e7)
 
     target = extent * VIEW_MARGIN
@@ -165,14 +164,14 @@ def view_limits(probe, moon, times, reference_seconds, reference_positions):
         follow = smoothed[index - 1] + ZOOM_SMOOTHING * (
             target[index] - smoothed[index - 1]
         )
-        # Nie zurückzoomen: ein schrumpfendes Bild wirkt wie ein Fehler
+        # Never zoom back out: a shrinking picture looks like a bug
         smoothed[index] = max(smoothed[index - 1], follow)
 
     return smoothed
 
 
 def build_animation(mission_key, data, reference_seconds, reference_positions):
-    """Baut Figur und Zeichenfunktion. Vorschau und Export nutzen beides."""
+    """Builds figure and draw function. Preview and export use both."""
     import matplotlib.pyplot as plt
     from matplotlib.animation import FuncAnimation
 
@@ -204,7 +203,7 @@ def build_animation(mission_key, data, reference_seconds, reference_positions):
     )
     axes.set_aspect("equal")
 
-    scale = 1e6  # Meter -> 1000 km
+    scale = 1e6  # metres -> 1000 km
 
     (moon_path,) = axes.plot(
         [], [], color=GRID, linewidth=1.0, linestyle="--", label="Moon's orbit"
@@ -294,11 +293,11 @@ def build_animation(mission_key, data, reference_seconds, reference_positions):
 
 
 def write_gif(source, target, width=640):
-    """Leitet aus dem MP4-Master ein GIF mit eigener Palette ab.
+    """Derives a GIF with its own palette from the MP4 master.
 
-    Ein GIF kennt nur 256 Farben. Wer sie aus dem Inhalt bestimmt statt aus
-    einer festen Tabelle, spart deutlich Platz und vermeidet Streifen in den
-    Verläufen -- deshalb der Umweg über palettegen und paletteuse.
+    A GIF only knows 256 colours. Choosing them from the content rather than
+    from a fixed table saves considerable space and avoids banding in the
+    gradients -- hence the detour via palettegen and paletteuse.
     """
     palette = target + ".palette.png"
     chain = f"fps={FRAMES_PER_SECOND},scale={width}:-1:flags=lanczos"
@@ -337,7 +336,7 @@ def write_gif(source, target, width=640):
 
 
 def render(mission_key, outdir, make_gif=True):
-    """Rechnet, rendert den MP4-Master und leitet daraus das GIF ab."""
+    """Computes, renders the MP4 master and derives the GIF from it."""
     from matplotlib.animation import FFMpegWriter
 
     print(f"  {mission_key}: Simulation ...", flush=True)
@@ -347,7 +346,7 @@ def render(mission_key, outdir, make_gif=True):
     figure, animation = build_animation(mission_key, data, seconds, positions)
 
     video = os.path.join(outdir, f"{mission_key}.mp4")
-    print(f"  {mission_key}: {FRAME_COUNT} Bilder -> {video}", flush=True)
+    print(f"  {mission_key}: {FRAME_COUNT} frames -> {video}", flush=True)
     animation.save(
         video,
         writer=FFMpegWriter(
@@ -371,7 +370,7 @@ def render(mission_key, outdir, make_gif=True):
 
 
 def preview(mission_key):
-    """Spielt die Animation einmal ab, ohne etwas zu schreiben."""
+    """Plays the animation once without writing anything."""
     import matplotlib.pyplot as plt
 
     print(f"  {mission_key}: Simulation ...", flush=True)
@@ -379,26 +378,26 @@ def preview(mission_key):
     seconds, positions = reference_track(mission_key, MISSIONS[mission_key]["duration"])
 
     figure, animation = build_animation(mission_key, data, seconds, positions)
-    print(f"  {DURATION_SECONDS:.0f} Sekunden Laufzeit, Fenster schliessen zum Beenden")
+    print(f"  {DURATION_SECONDS:.0f} seconds running time, close the window to quit")
     plt.show()
     return animation
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    # Kein `choices`: argparse prüft bei nargs="*" auch den Vorgabewert
-    # dagegen, sodass sich "alle Missionen" nicht als Default ausdrücken lässt.
+    # No `choices`: with nargs="*", argparse checks the default value against
+    # it too, so "all missions" cannot be expressed as the default.
     parser.add_argument(
         "missions",
         nargs="*",
         default=[],
-        help=f"Welche Missionen ({', '.join(MISSIONS)}); ohne Angabe alle",
+        help=f"Which missions ({', '.join(MISSIONS)}); all if omitted",
     )
     parser.add_argument(
-        "--preview", action="store_true", help="Live ansehen statt exportieren"
+        "--preview", action="store_true", help="Watch live instead of exporting"
     )
     parser.add_argument(
-        "--no-gif", action="store_true", help="Nur den MP4-Master schreiben"
+        "--no-gif", action="store_true", help="Write only the MP4 master"
     )
     parser.add_argument("--outdir", default=os.path.join("docs", "animations"))
     args = parser.parse_args(argv)
@@ -407,17 +406,17 @@ def main(argv=None):
     unknown = [name for name in missions if name not in MISSIONS]
     if unknown:
         parser.error(
-            f"Unbekannte Mission: {', '.join(unknown)}. "
-            f"Bekannt sind: {', '.join(MISSIONS)}"
+            f"Unknown mission: {', '.join(unknown)}. "
+            f"Known missions: {', '.join(MISSIONS)}"
         )
 
     if args.preview:
-        # Vorschau braucht ein Fenster; ein erzwungenes Agg würde sie
-        # stillschweigend zu einer Rechnung ohne Bild machen.
+        # The preview needs a window; forcing Agg would silently turn it into
+        # a computation without a picture.
         import matplotlib
 
         if matplotlib.get_backend().lower() == "agg":
-            print("Kein interaktives Backend verfügbar -- Vorschau nicht möglich.")
+            print("No interactive backend available -- preview not possible.")
             return 1
         for mission_key in missions:
             preview(mission_key)
@@ -428,11 +427,11 @@ def main(argv=None):
     matplotlib.use("Agg")
 
     if shutil.which("ffmpeg") is None:
-        print("ffmpeg nicht gefunden. Es wird für MP4 und GIF gebraucht.")
+        print("ffmpeg not found. It is needed for MP4 and GIF.")
         return 1
 
     os.makedirs(args.outdir, exist_ok=True)
-    print("Erzeuge Animationen:")
+    print("Generating animations:")
     for mission_key in missions:
         render(mission_key, args.outdir, make_gif=not args.no_gif)
     return 0

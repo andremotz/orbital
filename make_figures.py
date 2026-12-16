@@ -1,10 +1,10 @@
-"""Erzeugt die Abbildungen für die README.
+"""Generates the figures for the README.
 
-Alle Abbildungen entstehen aus denselben Daten, mit denen die Simulation auch
-geprüft wird -- den Ephemeriden aus dem Cache und Läufen des eigenen Kernels.
-Es wird nichts nachgezeichnet oder geglättet.
+All figures are produced from the same data the simulation is verified
+against -- the ephemerides from the cache and runs of our own kernel.
+Nothing is traced over or smoothed.
 
-Aufruf:  python make_figures.py [--outdir docs/figures]
+Usage:  python make_figures.py [--outdir docs/figures]
 """
 
 import argparse
@@ -51,7 +51,7 @@ def save(figure, path):
 
 
 def run_scenario(name, truth_records, body_name):
-    """Läuft ein Szenario ab und sammelt die Bahn an den Referenzzeitpunkten."""
+    """Runs a scenario and collects the trajectory at the reference epochs."""
     scenario = load_named_scenario(name)
     integrator = RustAcceleratedIntegrator(use_rust=True)
     body = scenario.body(body_name)
@@ -81,7 +81,7 @@ def run_scenario(name, truth_records, body_name):
 
 
 def figure_artemis_trajectory(outdir):
-    """Die Flugbahn von Artemis II, simuliert gegen real."""
+    """The Artemis II trajectory, simulated against real."""
     truth = load_cache("artemis2_truth")["records"]
     simulated, moon = run_scenario("artemis2", truth, "Artemis II")
     actual = np.array([record["location"] for record in truth])
@@ -89,10 +89,10 @@ def figure_artemis_trajectory(outdir):
     figure, axes = new_figure(9.0, 8.0)
     style_axes(
         axes,
-        "Artemis II: freie Rückkehrbahn um den Mond\n"
-        "Simulation gegen die tatsächlich geflogene Bahn",
-        "x (1000 km, Ekliptik)",
-        "y (1000 km, Ekliptik)",
+        "Artemis II: free-return trajectory around the Moon\n"
+        "Simulation against the actually flown trajectory",
+        "x (1000 km, ecliptic)",
+        "y (1000 km, ecliptic)",
     )
 
     axes.plot(
@@ -101,7 +101,7 @@ def figure_artemis_trajectory(outdir):
         color=GRID,
         linewidth=1.2,
         linestyle="--",
-        label="Mondbahn",
+        label="Moon's orbit",
     )
     axes.plot(
         actual[:, 0] / 1e6,
@@ -116,12 +116,12 @@ def figure_artemis_trajectory(outdir):
         color=SIMULATED,
         linewidth=2.0,
         linestyle="-",
-        label="simuliert",
+        label="simulated",
     )
 
     axes.plot(0, 0, "o", color=ACCENT, markersize=9)
     axes.annotate(
-        "Erde",
+        "Earth",
         (0, 0),
         textcoords="offset points",
         xytext=(10, -14),
@@ -138,7 +138,7 @@ def figure_artemis_trajectory(outdir):
         markersize=7,
     )
     axes.annotate(
-        "Mond bei\ndichtester Annäherung",
+        "Moon at\nclosest approach",
         (moon[furthest, 0] / 1e6, moon[furthest, 1] / 1e6),
         textcoords="offset points",
         xytext=(-40, 18),
@@ -156,7 +156,7 @@ def figure_artemis_trajectory(outdir):
 
 
 def figure_artemis_distance(outdir):
-    """Erdabstand über die Mission, mit dem veröffentlichten Höchstwert."""
+    """Distance from Earth over the mission, with the published maximum."""
     truth = load_cache("artemis2_truth")["records"]
     simulated, _ = run_scenario("artemis2", truth, "Artemis II")
     actual = np.array([record["location"] for record in truth])
@@ -166,10 +166,10 @@ def figure_artemis_distance(outdir):
     figure, axes = new_figure()
     style_axes(
         axes,
-        "Artemis II: Abstand zur Erde\n"
-        "größte Entfernung real 413.146 km, simuliert 418.745 km (1,4 % Abweichung)",
-        "Tage seit dem 2. April 2026, 02:10 UTC",
-        "Abstand zur Erde (1000 km)",
+        "Artemis II: distance from Earth\n"
+        "greatest distance real 413,146 km, simulated 418,745 km (1.4% deviation)",
+        "Days since 2 April 2026, 02:10 UTC",
+        "Distance from Earth (1000 km)",
     )
 
     axes.plot(
@@ -184,10 +184,10 @@ def figure_artemis_distance(outdir):
         np.linalg.norm(simulated, axis=1) / 1e6,
         color=SIMULATED,
         linewidth=2.0,
-        label="simuliert",
+        label="simulated",
     )
     axes.axhline(
-        413.1462, color=ACCENT, linewidth=1.0, linestyle=":", label="NASA: 413.146,2 km"
+        413.1462, color=ACCENT, linewidth=1.0, linestyle=":", label="NASA: 413,146.2 km"
     )
 
     scenario = load_named_scenario("artemis2")
@@ -213,17 +213,17 @@ def figure_artemis_distance(outdir):
 
 
 def figure_burn_detection(outdir):
-    """Wie das Brennprofil aus der realen Bahn gewonnen wird."""
+    """How the burn profile is recovered from the real trajectory."""
     detection = load_cache("artemis2_maneuvers")
     maneuvers = detection["maneuvers"]
 
     figure, axes = new_figure()
     style_axes(
         axes,
-        "Manöver aus der geflogenen Bahn gewinnen\n"
-        "zwischen den Burns ist die Bewegung ballistisch -- was übrig bleibt, ist Schub",
-        "Manöver (Reihenfolge im Missionsverlauf)",
-        "unerklärte Geschwindigkeitsänderung (m/s)",
+        "Recovering manoeuvres from the flown trajectory\n"
+        "between burns the motion is ballistic -- whatever is left over is thrust",
+        "Manoeuvre (order within the mission)",
+        "unexplained velocity change (m/s)",
     )
 
     labels = [entry["start"][5:17] for entry in maneuvers]
@@ -242,13 +242,13 @@ def figure_burn_detection(outdir):
         color=REAL,
         linewidth=1.0,
         linestyle=":",
-        label=f"Grundrauschen ohne Manöver: {median:.4f} m/s",
+        label=f"noise floor without manoeuvres: {median:.4f} m/s",
     )
 
     for index, entry in enumerate(maneuvers):
         if entry["delta_v"] > 100:
             axes.annotate(
-                "TLI\nNASA: 388 m/s\nerkannt: 388,3 m/s",
+                "TLI\nNASA: 388 m/s\ndetected: 388.3 m/s",
                 (index, entry["delta_v"]),
                 textcoords="offset points",
                 xytext=(0, 12),
@@ -258,7 +258,7 @@ def figure_burn_detection(outdir):
             )
         elif abs(entry["delta_v"] - 3.0) < 0.3:
             axes.annotate(
-                "OTC-3\nNASA: 3 m/s\nerkannt: 3,0 m/s",
+                "OTC-3\nNASA: 3 m/s\ndetected: 3.0 m/s",
                 (index, entry["delta_v"]),
                 textcoords="offset points",
                 xytext=(0, 12),
@@ -277,11 +277,11 @@ def figure_burn_detection(outdir):
 
 
 def figure_trigger_effect(outdir):
-    """Zielsteuerung gegen abgespieltes Delta-v.
+    """Targeting against replayed delta-v.
 
-    Die Abbildung endet mit dem Mondeinfang. Danach umkreist die Sonde den
-    Mond, und ein *geozentrisches* Apogäum sagt über ihre Bahn nichts mehr aus
-    -- es zu zeichnen ergäbe nur Zacken.
+    The figure ends at lunar capture. After that the probe orbits the Moon,
+    and a *geocentric* apogee no longer says anything about its orbit --
+    plotting it would produce nothing but spikes.
     """
     import json
 
@@ -290,8 +290,9 @@ def figure_trigger_effect(outdir):
     truth = load_cache("chandrayaan2_truth")["records"]
     epoch = truth[0]["jd"]
 
-    # Bis kurz nach dem Mondtransfer. Danach zerfaellt im Replay-Lauf die
-    # Bahn vollends, was nur noch Zacken erzeugt statt etwas zu zeigen.
+    # Up to shortly after the lunar transfer. Beyond that the trajectory in
+    # the replay run falls apart completely, producing nothing but spikes
+    # instead of showing anything.
     until_day = 25.5
     records = [r for r in truth if (r["jd"] - epoch) <= until_day]
     days = np.array([record["jd"] - epoch for record in records])
@@ -300,14 +301,14 @@ def figure_trigger_effect(outdir):
         raw_maneuvers = json.load(f)["maneuvers"]
 
     def apoapsis_track(replay):
-        """Bahnverlauf, wahlweise zielgesteuert oder als Delta-v abgespielt."""
+        """Orbit history, either targeted or replayed as delta-v."""
         scenario = load_named_scenario("chandrayaan2")
         probe = scenario.body("Chandrayaan-2")
         earth = scenario.body("Earth")
 
         if replay:
-            # Den früheren Stand nachstellen: das gemessene Delta-v zur
-            # geplanten Zeit, ohne Ziel und ohne Auslöser.
+            # Re-create the earlier state of affairs: the measured delta-v at
+            # the planned time, with no target and no trigger.
             for maneuver, entry in zip(probe.list_maneuvers, raw_maneuvers):
                 if "measured_delta_v" not in entry or "planned_at" not in entry:
                     continue
@@ -348,10 +349,10 @@ def figure_trigger_effect(outdir):
     figure, axes = new_figure()
     style_axes(
         axes,
-        "Ein gemessenes Delta-v abzuspielen genügt nicht\n"
-        "Chandrayaan-2: Anhebung des Apogäums bis zum Mondtransfer",
-        "Tage seit dem Start",
-        "Apogäum (1000 km)",
+        "Replaying a measured delta-v is not enough\n"
+        "Chandrayaan-2: raising the apogee up to the lunar transfer",
+        "Days since launch",
+        "Apogee (1000 km)",
     )
 
     axes.plot(
@@ -362,7 +363,7 @@ def figure_trigger_effect(outdir):
         apoapsis_track(replay=False) / 1e6,
         color=ACCENT,
         linewidth=2.0,
-        label="Zielsteuerung: jeder Burn fliegt sein Ziel an",
+        label="targeting: every burn flies towards its target",
     )
     axes.plot(
         days,
@@ -370,7 +371,7 @@ def figure_trigger_effect(outdir):
         color=WARN,
         linewidth=2.0,
         linestyle="--",
-        label="abgespielt: gemessenes Delta-v zur geplanten Zeit",
+        label="replayed: measured delta-v at the planned time",
     )
 
     axes.set_ylim(0, 460)
@@ -382,7 +383,7 @@ def figure_trigger_effect(outdir):
 
 
 def figure_convergence(outdir):
-    """Die gemessene Konvergenzordnung des Integrators."""
+    """The measured order of convergence of the integrator."""
     import sys
 
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -410,10 +411,10 @@ def figure_convergence(outdir):
     figure, axes = new_figure(8.0, 6.0)
     style_axes(
         axes,
-        "Der Integrator ist vierter Ordnung\n"
-        "Fehler gegen die exakte Lösung der Kepler-Gleichung",
-        "Schrittweite (s)",
-        "Ortsfehler nach einem Viertelumlauf (m)",
+        "The integrator is fourth order\n"
+        "Error against the exact solution of the Kepler equation",
+        "Step size (s)",
+        "Position error after a quarter orbit (m)",
     )
 
     axes.loglog(
@@ -423,7 +424,7 @@ def figure_convergence(outdir):
         color=SIMULATED,
         linewidth=2.0,
         markersize=7,
-        label="gemessen",
+        label="measured",
     )
 
     reference = np.array(errors[0]) * (np.array(sizes) / sizes[0]) ** 4
@@ -433,7 +434,7 @@ def figure_convergence(outdir):
         "--",
         color=ACCENT,
         linewidth=1.4,
-        label="ideale vierte Ordnung",
+        label="ideal fourth order",
     )
 
     for size, error in zip(sizes, errors):
@@ -459,7 +460,7 @@ def main():
     args = parser.parse_args()
 
     os.makedirs(args.outdir, exist_ok=True)
-    print("Erzeuge Abbildungen:")
+    print("Generating figures:")
 
     figure_artemis_trajectory(args.outdir)
     figure_artemis_distance(args.outdir)

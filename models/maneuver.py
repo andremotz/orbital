@@ -6,34 +6,34 @@ from data.constants import DIMENSIONS
 
 
 class Maneuver:
-    """Klasse repräsentiert ein Manöver eines Objekts.
+    """Class representing a manoeuvre of an object.
 
-    `time_start` und `time_duration` sind Sekunden Simulationszeit. Die Stärke
-    lässt sich auf drei Arten angeben, aber nur auf eine je Manöver:
+    `time_start` and `time_duration` are seconds of simulation time. The
+    strength can be given in three ways, but only one per manoeuvre:
 
-    `force`           -- Schub in Newton. Die Beschleunigung folgt aus F = m*a,
-                         hängt also von der Masse ab.
-    `delta_v`         -- Geschwindigkeitsänderung in m/s über die Brenndauer.
-                         So werden Bahnmanöver üblicherweise beschrieben und
-                         auch aus realen Bahnen gewonnen.
-    `target_apoapsis` -- Radius der Gegenapside, den die Bahn nach dem Manöver
-                         haben soll. Das nötige Delta-v wird erst beim Zünden
-                         aus dem tatsächlichen Zustand bestimmt.
+    `force`           -- thrust in newtons. The acceleration follows from
+                         F = m*a, so it depends on the mass.
+    `delta_v`         -- change in velocity in m/s over the burn duration.
+                         This is how orbital manoeuvres are usually described
+                         and also how they are recovered from real orbits.
+    `target_apoapsis` -- radius of the opposite apsis the orbit is to have
+                         after the manoeuvre. The required delta-v is only
+                         determined at ignition from the actual state.
 
-    Die dritte Form ist die einzige, die sich selbst korrigiert. Ein
-    aufgezeichnetes Delta-v tut auf einer bereits abgewichenen Bahn etwas
-    anderes als auf der, wo es gemessen wurde: liegt die Bahn zu tief, bleibt
-    auch das Ergebnis zu tief, und der Fehler wächst mit jedem weiteren
-    Manöver. Ein Ziel dagegen wird angeflogen, egal wo man startet.
+    The third form is the only one that corrects itself. A recorded delta-v
+    does something different on an orbit that has already drifted than on the
+    one where it was measured: if the orbit is too low, the result stays too
+    low as well, and the error grows with every further manoeuvre. A target,
+    by contrast, is flown to no matter where you start.
 
-    `direction` ist ein Richtungsvektor, der nicht normiert sein muss; ohne
-    Angabe brennt das Triebwerk prograd. Das ist der Regelfall und meist
-    besser als eine feste Richtung: über eine halbe Stunde am Perigäum dreht
-    sich die Geschwindigkeit erheblich, und ein starr gehaltener Schub
-    verschenkt dabei den Kosinusanteil. `relative_to` benennt den Körper, in
-    dessen Bezugssystem "prograd" gemeint ist -- bei einem Erdorbit also
-    "Earth". Ohne Angabe gilt das absolute System, was bei Bahnmanövern fast
-    nie gewollt ist.
+    `direction` is a direction vector that need not be normalised; if omitted
+    the engine burns prograde. That is the usual case and mostly better than
+    a fixed direction: over half an hour at perigee the velocity turns
+    considerably, and a rigidly held thrust gives away the cosine component.
+    `relative_to` names the body in whose reference frame "prograde" is
+    meant -- for an Earth orbit, that is "Earth". If omitted, the absolute
+    frame applies, which is almost never what you want for orbital
+    manoeuvres.
     """
 
     def __init__(
@@ -51,62 +51,60 @@ class Maneuver:
         given = [value is not None for value in (force, delta_v, target_apoapsis)]
         if sum(given) != 1:
             raise ValueError(
-                "Genau eines von 'force', 'delta_v' und 'target_apoapsis' "
-                "muss angegeben sein"
+                "Exactly one of 'force', 'delta_v' and 'target_apoapsis' must be given"
             )
         if time_duration is None or time_duration <= 0:
-            raise ValueError("'time_duration' muss positiv sein")
+            raise ValueError("'time_duration' must be positive")
         if target_apoapsis is not None and target_apoapsis <= 0:
-            raise ValueError("'target_apoapsis' muss ein positiver Radius sein")
+            raise ValueError("'target_apoapsis' must be a positive radius")
         if (time_start is None) == (trigger is None):
-            raise ValueError(
-                "Genau eines von 'time_start' und 'trigger' muss angegeben sein"
-            )
+            raise ValueError("Exactly one of 'time_start' and 'trigger' must be given")
 
         self.time_start = time_start
         self.time_duration = time_duration
         self.force = force
         self.delta_v = delta_v
         self.target_apoapsis = target_apoapsis
-        # Körper, auf den sich das Ziel bezieht; ohne Angabe derselbe, in
-        # dessen System auch die Schubrichtung gemeint ist
+        # Body the target refers to; if omitted, the same one in whose frame
+        # the thrust direction is meant
         self.target_reference = target_reference or relative_to
         self.direction = _as_vector(direction)
         self.relative_to = relative_to
 
-        # Ohne Auslöser zündet das Manöver zur festen Zeit; mit Auslöser wird
-        # der Zündzeitpunkt erst im Lauf bestimmt und hier festgehalten.
+        # Without a trigger the manoeuvre ignites at the fixed time; with a
+        # trigger the ignition time is only determined during the run and
+        # recorded here.
         self.trigger = trigger
         self.activated_at = None if trigger is not None else time_start
 
-        # Bei einem Zielmanöver erst zur Zündzeit bekannt, dann festgehalten
+        # For a target manoeuvre only known at ignition time, then recorded
         self.resolved_delta_v = None
 
     @property
     def earliest_time(self):
-        """Frühester Zeitpunkt, zu dem das Manöver zünden kann.
+        """Earliest time at which the manoeuvre can ignite.
 
-        Bei fester Zeit ist das der Zündzeitpunkt selbst, bei einem Auslöser
-        die Sperrfrist davor. Erlaubt es, Manöver zu ordnen und einzuplanen,
-        ohne den Lauf schon zu kennen.
+        For a fixed time this is the ignition time itself, for a trigger the
+        hold-off period before it. Allows manoeuvres to be ordered and
+        scheduled without knowing the run yet.
         """
         if self.time_start is not None:
             return self.time_start
         return getattr(self.trigger, "after", 0.0)
 
     def is_active(self, time):
-        """Läuft das Triebwerk zu diesem Zeitpunkt?"""
+        """Is the engine running at this time?"""
         if self.activated_at is None:
             return False
         return self.activated_at <= time < self.activated_at + self.time_duration
 
     def reset(self):
-        """Setzt Zündzeitpunkt und aufgelöstes Delta-v zurück.
+        """Resets the ignition time and the resolved delta-v.
 
-        Nötig, wenn dieselben Manöver in einem zweiten Lauf verwendet werden --
-        sonst gälten sie als bereits gezündet und behielten das Delta-v des
-        vorigen Laufs. Genau das braucht eine Zielsuche, die dasselbe Szenario
-        hundertfach durchrechnet.
+        Needed when the same manoeuvres are used in a second run -- otherwise
+        they would count as already ignited and keep the delta-v of the
+        previous run. That is exactly what a target search needs, which
+        computes the same scenario hundreds of times.
         """
         if self.trigger is not None:
             self.activated_at = None
@@ -115,24 +113,26 @@ class Maneuver:
             self.trigger.reset()
 
     def resolve(self, vec_location, vec_velocity, mu, at_periapsis=False):
-        """Bestimmt das Delta-v für ein Zielmanöver und hält es fest.
+        """Determines the delta-v for a target manoeuvre and records it.
 
-        Ort und Geschwindigkeit sind relativ zum Bezugskörper anzugeben, `mu`
-        ist dessen Gravitationsparameter. Aufgelöst wird über den Vis-Viva-Satz:
-        aus dem Radius und der gewünschten Gegenapside folgt die grosse
-        Halbachse der Zielbahn und daraus die nötige Geschwindigkeit.
+        Location and velocity must be given relative to the reference body,
+        `mu` is its gravitational parameter. Resolution works via the
+        vis-viva equation: from the radius and the desired opposite apsis
+        follows the semi-major axis of the target orbit and from that the
+        required velocity.
 
-        `at_periapsis` rechnet nicht mit dem übergebenen Radius, sondern mit
-        dem Periapsis der aktuellen Bahn. Das ist bei einem Manöver nötig, das
-        um das Periapsis herum brennt: gezündet wird eine halbe Brenndauer
-        davor, also weiter draussen, und dort verlangt Vis-Viva mehr Delta-v
-        für dasselbe Ziel. Wirken tut der Schub aber überwiegend im Periapsis,
-        wo er mehr ausrichtet -- ohne diese Korrektur schiesst das Manöver
-        systematisch über, bei Chandrayaan-2 um vier bis achtzehn Prozent.
+        `at_periapsis` computes not with the radius passed in but with the
+        periapsis of the current orbit. That is necessary for a manoeuvre
+        that burns around periapsis: ignition happens half a burn duration
+        before it, i.e. further out, and there vis-viva demands more delta-v
+        for the same target. The thrust, however, acts mostly at periapsis,
+        where it accomplishes more -- without this correction the manoeuvre
+        systematically overshoots, by four to eighteen percent for
+        Chandrayaan-2.
 
-        Das Ergebnis ist vorzeichenbehaftet. Ein Bremsmanöver -- etwa der
-        Einschuss in eine Mondumlaufbahn -- liefert einen negativen Wert und
-        dreht damit die Schubrichtung von selbst um.
+        The result is signed. A braking manoeuvre -- such as insertion into a
+        lunar orbit -- yields a negative value and thereby reverses the
+        thrust direction by itself.
         """
         if self.target_apoapsis is None:
             return self.resolved_delta_v
@@ -140,12 +140,12 @@ class Maneuver:
         distance = float(np.linalg.norm(vec_location))
         speed = float(np.linalg.norm(vec_velocity))
         if distance <= 0.0:
-            raise ValueError("Ort relativ zum Bezugskörper darf nicht null sein")
+            raise ValueError("Location relative to the reference body must not be zero")
 
         if at_periapsis:
-            # Auf das Periapsis der aktuellen Bahn zurückrechnen. Über die
-            # Bahnelemente, weil die auch offene Bahnen abdecken -- der
-            # Einfang an einem Mond ist genau dieser Fall.
+            # Compute back to the periapsis of the current orbit. Via the
+            # orbital elements, because those also cover open orbits -- the
+            # capture at a moon is exactly this case.
             from physics.elements import elements_from_state
 
             current = elements_from_state(vec_location, vec_velocity, mu)
@@ -156,27 +156,27 @@ class Maneuver:
         required_squared = mu * (2.0 / distance - 1.0 / semi_major_axis)
         if required_squared <= 0.0:
             raise ValueError(
-                f"Zielapoapsis {self.target_apoapsis:.3e} m ist von "
-                f"r = {distance:.3e} m aus nicht erreichbar"
+                f"Target apoapsis {self.target_apoapsis:.3e} m is not reachable "
+                f"from r = {distance:.3e} m"
             )
 
         self.resolved_delta_v = math.sqrt(required_squared) - speed
         return self.resolved_delta_v
 
     def acceleration_magnitude(self, mass):
-        """Beschleunigung in m/s^2 während der Brenndauer, vorzeichenbehaftet.
+        """Acceleration in m/s^2 during the burn duration, signed.
 
-        Ein negativer Wert bedeutet Bremsen; die Richtung dreht sich dadurch
-        beim Aufaddieren von selbst um.
+        A negative value means braking; the direction thereby reverses by
+        itself when summed up.
         """
         if self.target_apoapsis is not None:
             if self.resolved_delta_v is None:
-                # Noch nicht gezündet -- ohne Zustand gibt es kein Delta-v
+                # Not ignited yet -- without a state there is no delta-v
                 return 0.0
             return self.resolved_delta_v / self.time_duration
 
         if self.delta_v is not None:
-            # Gleichmässig über die Brenndauer verteilt
+            # Spread evenly over the burn duration
             return self.delta_v / self.time_duration
 
         return self.force / mass
@@ -197,10 +197,11 @@ class Maneuver:
 
 
 def _as_vector(direction):
-    """Bringt eine Richtungsangabe auf volle Komponentenzahl.
+    """Brings a direction specification to the full number of components.
 
-    Zweikomponentige Angaben meinen eine Richtung in der Ekliptik und werden
-    mit z = 0 aufgefüllt -- sonst bräche die Addition zur Beschleunigung.
+    Two-component specifications mean a direction in the ecliptic and are
+    padded with z = 0 -- otherwise the addition to the acceleration would
+    break.
     """
     if direction is None:
         return None
@@ -208,8 +209,8 @@ def _as_vector(direction):
     components = [float(value) for value in direction]
     if len(components) > DIMENSIONS:
         raise ValueError(
-            f"Schubrichtung hat {len(components)} Komponenten, erlaubt sind "
-            f"hoechstens {DIMENSIONS}"
+            f"Thrust direction has {len(components)} components, at most "
+            f"{DIMENSIONS} are allowed"
         )
 
     components += [0.0] * (DIMENSIONS - len(components))

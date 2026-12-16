@@ -1,5 +1,5 @@
 {
-  "center": "geozentrisch",
+  "center": "geocentric",
   "step": "12h",
   "source": "JPL Horizons -152",
   "records": [

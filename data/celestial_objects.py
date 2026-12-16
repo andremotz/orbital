@@ -1,8 +1,8 @@
-"""Zugang zu den Himmelskörpern der Simulation.
+"""Access to the celestial bodies of the simulation.
 
-Die Daten liegen nicht mehr im Code, sondern als Szenario unter
-`data/scenarios/`. Diese Modul-Ebene bleibt bestehen, damit die bestehenden
-Einstiegspunkte unverändert `get_massive_objects()` aufrufen können.
+The data no longer lives in the code but as a scenario under
+`data/scenarios/`. This module level remains in place so that the existing
+entry points can keep calling `get_massive_objects()` unchanged.
 """
 
 from .scenario import available_scenarios, load_named_scenario
@@ -11,12 +11,12 @@ DEFAULT_SCENARIO = "chandrayaan2"
 
 
 def get_massive_objects(scenario_name=DEFAULT_SCENARIO):
-    """Erstellt und gibt eine Liste aller Himmelskörper zurück"""
+    """Creates and returns a list of all celestial bodies"""
     return load_named_scenario(scenario_name).bodies
 
 
 def get_scenario(scenario_name=DEFAULT_SCENARIO):
-    """Gibt das vollständige Szenario samt Manövern und Meilensteinen zurück"""
+    """Returns the complete scenario including manoeuvres and milestones"""
     return load_named_scenario(scenario_name)
 
 

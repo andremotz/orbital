@@ -1,5 +1,5 @@
 class Derivative:
-    """Klasse repräsentiert eine Ableitung eines States"""
+    """Class representing a derivative of a State"""
 
     def __init__(self, vec_acceleration, vec_velocity):
         self.vec_acceleration = vec_acceleration

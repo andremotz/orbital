@@ -1,20 +1,20 @@
 #!/bin/bash
 set -euo pipefail
 
-# Build-Script für den Rust-Kernel
-echo "🔧 Kompiliere Rust-Kernel für Orbital-Simulation..."
+# Build script for the Rust kernel
+echo "🔧 Compiling Rust kernel for the orbital simulation..."
 
 cd "$(dirname "$0")"
 
 if ! command -v cargo &> /dev/null; then
-    echo "❌ Rust ist nicht installiert!"
-    echo "   Installiere Rust mit: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
+    echo "❌ Rust is not installed!"
+    echo "   Install Rust with: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
     exit 1
 fi
 
-# Gegen denselben Interpreter bauen, der die Simulation ausführt. Sonst
-# kompiliert PyO3 gegen eine andere Python-Version als die, die das Modul
-# später lädt, und der Import scheitert.
+# Build against the same interpreter that runs the simulation. Otherwise
+# PyO3 compiles against a different Python version than the one that later
+# loads the module, and the import fails.
 if [ -n "${PYO3_PYTHON:-}" ]; then
     PYTHON="$PYO3_PYTHON"
 elif [ -x ".venv/bin/python" ]; then
@@ -23,13 +23,13 @@ else
     PYTHON="$(command -v python3)"
 fi
 
-echo "🐍 Baue gegen: $PYTHON ($("$PYTHON" --version 2>&1))"
+echo "🐍 Building against: $PYTHON ($("$PYTHON" --version 2>&1))"
 
 cd rust_kernel
 PYO3_PYTHON="$PYTHON" cargo build --release
 
-# Python importiert Extensions nur als .so -- auch auf macOS, wo cargo eine
-# .dylib erzeugt. Die Datei muss zudem exakt so heißen wie das Modul.
+# Python only imports extensions as .so -- also on macOS, where cargo
+# produces a .dylib. The file must also be named exactly like the module.
 BUILT=""
 for candidate in target/release/liborbital_rust_kernel.so \
                  target/release/liborbital_rust_kernel.dylib; do
@@ -40,23 +40,23 @@ for candidate in target/release/liborbital_rust_kernel.so \
 done
 
 if [ -z "$BUILT" ]; then
-    echo "❌ Kompilat nicht gefunden!"
+    echo "❌ Build artifact not found!"
     exit 1
 fi
 
 cp "$BUILT" ../orbital_rust_kernel.so
-echo "📁 Bibliothek nach orbital_rust_kernel.so kopiert"
+echo "📁 Library copied to orbital_rust_kernel.so"
 
 cd ..
 if "$PYTHON" -c "import orbital_rust_kernel" 2>/dev/null; then
-    echo "✅ Rust-Kernel erfolgreich kompiliert und importierbar!"
+    echo "✅ Rust kernel successfully compiled and importable!"
 else
-    echo "❌ Kompilat lässt sich nicht importieren!"
+    echo "❌ Build artifact cannot be imported!"
     "$PYTHON" -c "import orbital_rust_kernel"
     exit 1
 fi
 
 echo ""
-echo "🎯 Nächste Schritte:"
-echo "   1. Paritätstest:  $PYTHON -m unittest discover tests"
-echo "   2. Benchmark:     $PYTHON main_rust_accelerated.py benchmark"
+echo "🎯 Next steps:"
+echo "   1. Parity test:  $PYTHON -m unittest discover tests"
+echo "   2. Benchmark:    $PYTHON main_rust_accelerated.py benchmark"

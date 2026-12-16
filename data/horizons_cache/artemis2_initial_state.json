@@ -1,8 +1,8 @@
 {
   "epoch": "2026-04-02T02:10:00 TDB",
   "jd": 2461132.590277778,
-  "frame": "Ekliptik J2000; Sun/Earth/Moon bezogen auf den Schwerpunkt des Sonnensystems, Artemis II geozentrisch",
-  "source": "JPL Horizons, Artemis II (-1024), Orion \"Integrity\", Bahnloesung nach Orion/ICPS-Trennung",
+  "frame": "Ecliptic J2000; Sun/Earth/Moon relative to the solar-system barycentre, Artemis II geocentric",
+  "source": "JPL Horizons, Artemis II (-1024), Orion \"Integrity\", orbit solution after Orion/ICPS separation",
   "states": {
     "Sun": {
       "location": [

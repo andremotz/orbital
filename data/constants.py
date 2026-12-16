@@ -1,25 +1,25 @@
-# Physikalische Konstanten
+# Physical constants
 CONST_GRAVITY = 6.6743 * 10**-11
 
-# Standard-Gravitationsparameter GM in m^3/s^2, aus JPL DE440.
+# Standard gravitational parameters GM in m^3/s^2, from JPL DE440.
 #
-# In der Himmelsmechanik rechnet man mit GM statt mit Masse und
-# Gravitationskonstante getrennt: GM lässt sich aus Bahnbeobachtungen auf über
-# zehn Stellen bestimmen, während G nur auf etwa fünf Stellen gemessen ist.
-# Massen werden als GM/G abgeleitet und erben diese Unsicherheit. Rechnet man
-# umgekehrt G*M, holt man sich den Fehler zurück: mit M = 1,989e30 liegt das
-# Produkt um 3e-4 neben dem wahren GM der Sonne, was die Erdbahn in sechs
-# Stunden bereits um knapp 0,04 m/s verfehlt.
+# In celestial mechanics one computes with GM rather than with mass and
+# gravitational constant separately: GM can be determined from orbital
+# observations to more than ten digits, while G has only been measured to
+# about five digits. Masses are derived as GM/G and inherit this uncertainty.
+# Computing G*M the other way round brings the error back in: with
+# M = 1.989e30 the product is off the true GM of the Sun by 3e-4, which
+# already misses the Earth's orbit by almost 0.04 m/s within six hours.
 GM_SUN = 1.32712440041279419e20
 GM_EARTH = 3.98600435507e14
 GM_MOON = 4.90280001963e12
 
-# Zustände werden dreikomponentig geführt. Die Simulation rechnete früher in
-# der Ebene; das schloss reale Bahnen aus, weil etwa die Mondbahn rund 5,1
-# Grad gegen die Ekliptik geneigt ist und ein Mondtransfer damit zwingend
-# Anteile ausserhalb der Ebene hat.
+# States are kept with three components. The simulation used to compute in
+# the plane; that ruled out real orbits, because the Moon's orbit, for
+# instance, is inclined around 5.1 degrees to the ecliptic and a lunar
+# transfer therefore necessarily has out-of-plane components.
 DIMENSIONS = 3
 
-# Fenster-Größen
+# Window sizes
 WIDTH, HEIGHT = 900, 900
 WIDTHD2, HEIGHTD2 = WIDTH / 2.0, HEIGHT / 2.0

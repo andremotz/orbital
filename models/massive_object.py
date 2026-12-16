@@ -4,15 +4,15 @@ from data.constants import CONST_GRAVITY
 
 from .state import State
 
-# Wie viele Zustände je Körper vorgehalten werden. Die Simulation selbst
-# braucht nur den letzten; die Historie dient Auswertung und Darstellung.
-# Unbeschränktes Wachstum wäre bei 60s-Schritten über Monate Simulationszeit
-# ein Speicherleck -- ein Umlauf der Erde sind bereits ~525.000 Zustände.
+# How many states are kept per body. The simulation itself only needs the
+# latest one; the history serves analysis and rendering. Unbounded growth
+# would be a memory leak at 60 s steps over months of simulated time -- a
+# single orbit of the Earth is already ~525,000 states.
 DEFAULT_HISTORY_LENGTH = 1000
 
 
 class MassiveObject:
-    """Klasse repräsentiert ein massives Objekt im Weltraum"""
+    """Class representing a massive object in space"""
 
     def __init__(
         self,
@@ -28,9 +28,9 @@ class MassiveObject:
         mu=None,
     ):
         self.mass = mass
-        # Standard-Gravitationsparameter GM. Er, nicht die Masse, bestimmt die
-        # Anziehung; siehe die Erläuterung in data/constants.py. Ohne Angabe
-        # wird er aus der Masse gebildet, was die Genauigkeit von G erbt.
+        # Standard gravitational parameter GM. It, not the mass, determines
+        # the attraction; see the explanation in data/constants.py. If not
+        # given, it is derived from the mass, which inherits the accuracy of G.
         self.mu = float(mu) if mu is not None else CONST_GRAVITY * mass
         self.listStates = deque(maxlen=history_length)
         self.addState(state_new)
@@ -39,22 +39,22 @@ class MassiveObject:
         self.name = name
         self.is_heavy = is_heavy
         self.list_maneuvers = list_maneuvers
-        # Abplattung; None bedeutet, der Körper wird als Kugel gerechnet
+        # Oblateness; None means the body is treated as a sphere
         self.oblateness = oblateness
 
     def addState(self, state_new):
-        """Fügt einen neuen Zustand hinzu; der älteste fällt heraus"""
+        """Appends a new state; the oldest one drops out"""
         self.listStates.append(state_new)
 
     def getLatestState(self):
-        """Gibt den aktuellsten Zustand zurück"""
+        """Returns the most recent state"""
         return self.listStates[-1]
 
     def copy(self):
-        """Unabhängige Kopie, die nur den aktuellen Zustand übernimmt.
+        """Independent copy that takes over only the current state.
 
-        Nötig, damit etwa ein Benchmark zwei Läufe von identischen
-        Startbedingungen aus vergleichen kann, ohne das Original zu verändern.
+        Needed so that, for instance, a benchmark can compare two runs from
+        identical initial conditions without modifying the original.
         """
         state_latest = self.getLatestState()
         return MassiveObject(

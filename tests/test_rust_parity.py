@@ -1,11 +1,11 @@
-"""Hält Rust-Kernel und Python-Integrator aufeinander fest.
+"""Pins the Rust kernel and the Python integrator to each other.
 
-Der Rust-Kernel ist nur dann ein Beschleuniger, wenn er dieselbe Physik
-rechnet wie Python. Weicht er ab, ist der Geschwindigkeitsvergleich wertlos,
-weil er zwei verschiedene Verfahren vergleicht. Diese Tests werden
-übersprungen, solange der Kernel nicht gebaut ist.
+The Rust kernel is only an accelerator if it computes the same physics as
+Python. If it deviates, the speed comparison is worthless, because it
+compares two different methods. These tests are skipped as long as the
+kernel is not built.
 
-Ausführen:  python -m unittest discover tests
+Run with:  python -m unittest discover tests
 """
 
 import os
@@ -30,11 +30,11 @@ if RUST_AVAILABLE:
 
 
 def scenario():
-    """Vier Körper mit deutlich verschiedenen Massen und Abständen.
+    """Four bodies with distinctly different masses and distances.
 
-    Mond und Sonde stehen bewusst ausserhalb der Ekliptik: liefe die Parität
-    nur mit z = 0, bliebe eine Abweichung in der dritten Komponente
-    unentdeckt.
+    The Moon and the probe sit outside the ecliptic on purpose: if parity
+    only ran with z = 0, a deviation in the third component would go
+    undetected.
     """
     return [
         make_object("Sun", MASS_SUN, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]),
@@ -122,15 +122,15 @@ class TestKernelIsRequired(unittest.TestCase):
         )
 
 
-@unittest.skipUnless(RUST_AVAILABLE, "Rust-Kernel nicht gebaut")
+@unittest.skipUnless(RUST_AVAILABLE, "Rust kernel not built")
 class TestRustParity(unittest.TestCase):
-    """Rust und Python müssen bis auf Rundung identische Ergebnisse liefern."""
+    """Rust and Python must produce identical results up to rounding."""
 
     def assert_same_trajectory(
         self, objects_python, objects_rust, steps, time_step, rtol
     ):
         integrator = RustAcceleratedIntegrator(use_rust=True)
-        self.assertTrue(integrator.use_rust, "Rust-Pfad wurde nicht verwendet")
+        self.assertTrue(integrator.use_rust, "Rust path was not used")
 
         simulation_time = 0.0
         for _ in range(steps):
@@ -144,58 +144,58 @@ class TestRustParity(unittest.TestCase):
                     actual.getLatestState().vec_location,
                     expected.getLatestState().vec_location,
                     rtol,
-                    f"{expected.name}: Position",
+                    f"{expected.name}: position",
                 )
                 self.assert_vectors_agree(
                     actual.getLatestState().vec_velocity,
                     expected.getLatestState().vec_velocity,
                     rtol,
-                    f"{expected.name}: Geschwindigkeit",
+                    f"{expected.name}: velocity",
                 )
 
     def assert_vectors_agree(self, actual, expected, rtol, label):
-        """Vergleicht am Betrag der Abweichung, nicht Komponente für Komponente.
+        """Compares the magnitude of the deviation, not component by component.
 
-        Eine komponentenweise Relativtoleranz bestraft kleine Komponenten
-        unverhältnismässig: die z-Komponente einer fast ebenen Bahn ist um
-        Grössenordnungen kleiner als x und y, sodass dort schon
-        Rundungsrauschen als grosse relative Abweichung erscheint, obwohl der
-        absolute Fehler im Millimeterbereich liegt.
+        A component-wise relative tolerance punishes small components
+        disproportionately: the z component of a nearly planar orbit is
+        orders of magnitude smaller than x and y, so rounding noise already
+        shows up there as a large relative deviation even though the absolute
+        error is in the millimetre range.
         """
         deviation = float(np.linalg.norm(np.asarray(actual) - np.asarray(expected)))
         scale = float(np.linalg.norm(expected))
         self.assertLessEqual(
             deviation / scale,
             rtol,
-            f"{label}: Abweichung {deviation:.3e} bei Betrag {scale:.3e}",
+            f"{label}: deviation {deviation:.3e} at magnitude {scale:.3e}",
         )
 
     def test_single_step_matches(self):
-        """Ein Schritt muss bis auf Gleitkomma-Rundung exakt übereinstimmen."""
+        """A single step must agree exactly up to floating-point rounding."""
         self.assert_same_trajectory(
             scenario(), scenario(), steps=1, time_step=60.0, rtol=1e-12
         )
 
     def test_scenario_actually_leaves_the_ecliptic(self):
-        """Absicherung: sonst prüften die Paritätstests die dritte Achse nicht."""
+        """Guard: otherwise the parity tests would not check the third axis."""
         for body in scenario()[2:]:
             with self.subTest(body=body.name):
                 self.assertNotEqual(body.getLatestState().vec_location[2], 0.0)
                 self.assertNotEqual(body.getLatestState().vec_velocity[2], 0.0)
 
     def test_out_of_plane_motion_matches(self):
-        """Die z-Komponente muss in beiden Kernels gleich laufen."""
+        """The z component must evolve identically in both kernels."""
         objects_python, objects_rust = scenario(), scenario()
         self.assert_same_trajectory(
             objects_python, objects_rust, steps=2000, time_step=60.0, rtol=1e-9
         )
 
-        # Und sie darf nicht bei null verharren, sonst ist der Test wertlos
+        # And it must not sit still at zero, or the test is worthless
         drift = abs(float(objects_rust[3].getLatestState().vec_location[2] - 6.0e6))
-        self.assertGreater(drift, 1.0e5, "z-Komponente bewegt sich nicht")
+        self.assertGreater(drift, 1.0e5, "z component does not move")
 
     def test_long_run_matches(self):
-        """Auch über viele Schritte darf nichts auseinanderlaufen."""
+        """Even over many steps nothing may diverge."""
         self.assert_same_trajectory(
             scenario(), scenario(), steps=5000, time_step=60.0, rtol=1e-9
         )
@@ -228,7 +228,7 @@ class TestRustParity(unittest.TestCase):
         self.assertGreater(separation, 1e4, "J2 had no effect in the Rust kernel")
 
     def test_thrust_is_applied_identically(self):
-        """Manöver-Schub muss im Rust-Kernel genauso wirken wie in Python."""
+        """Manoeuvre thrust must act in the Rust kernel exactly as in Python."""
         objects_python = scenario()
         objects_rust = scenario()
         for objects in (objects_python, objects_rust):
@@ -241,7 +241,7 @@ class TestRustParity(unittest.TestCase):
         )
 
     def test_thrust_actually_changes_the_result(self):
-        """Absicherung: ohne wirksamen Schub wäre der Test oben wertlos."""
+        """Guard: without effective thrust the test above would be worthless."""
         objects_with = scenario()
         objects_with[3].list_maneuvers.append(
             Maneuver(time_start=0, time_duration=60_000, force=500.0)
@@ -258,12 +258,12 @@ class TestRustParity(unittest.TestCase):
             objects_with[3].getLatestState().vec_location
             - objects_without[3].getLatestState().vec_location
         )
-        self.assertGreater(separation, 1e6, "Schub blieb im Rust-Kernel wirkungslos")
+        self.assertGreater(separation, 1e6, "Thrust had no effect in the Rust kernel")
 
 
-@unittest.skipUnless(RUST_AVAILABLE, "Rust-Kernel nicht gebaut")
+@unittest.skipUnless(RUST_AVAILABLE, "Rust kernel not built")
 class TestRustKernelContract(unittest.TestCase):
-    """Der Kernel muss fehlerhafte Eingaben zurückweisen statt zu raten."""
+    """The kernel must reject faulty input instead of guessing."""
 
     def test_rejects_mismatched_shapes(self):
         objects, _ = circular_orbit_pair()
@@ -288,14 +288,14 @@ class TestRustKernelContract(unittest.TestCase):
             )
 
     def test_accepts_non_contiguous_input(self):
-        """Ein Array-Slice darf keinen stillen Speicherfehler auslösen."""
+        """An array slice must not trigger a silent memory error."""
         objects = scenario()
         mus, positions, velocities, thrust, j2, radii, poles = gather_arrays(
             objects, 0.0
         )
 
-        # Jede zweite Zeile -- der zugrundeliegende Speicher ist nicht mehr zusammenhängend.
-        # numpy meldet das als TypeError ("not contiguous or is misaligned").
+        # Every second row -- the underlying memory is no longer contiguous.
+        # numpy reports this as a TypeError ("not contiguous or is misaligned").
         with self.assertRaises(TypeError):
             orbital_rust_kernel.rk4_step_python(
                 mus[::2],

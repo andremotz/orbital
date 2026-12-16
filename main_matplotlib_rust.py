@@ -15,7 +15,7 @@ from rust_integration import PerformanceBenchmark, RustAcceleratedIntegrator
 
 
 class RustOrbitVisualizer:
-    """Rust-beschleunigte matplotlib-basierte Orbital-Simulation mit adaptiven Zeitschritten"""
+    """Rust-accelerated matplotlib-based orbital simulation with adaptive time steps"""
 
     def __init__(self, use_rust=True):
         # Simulation parameters
@@ -191,21 +191,21 @@ class RustOrbitVisualizer:
         self.use_rust = not self.use_rust
         self.integrator.use_rust = self.use_rust
         integrator_type = "Rust" if self.use_rust else "Python"
-        print(f"🔄 Integrator umgeschaltet: {integrator_type}")
+        print(f"🔄 Integrator switched to: {integrator_type}")
 
         # Update info text
         self.update_info_text()
 
     def run_benchmark(self):
         """Run performance benchmark"""
-        print("\n🔬 Führe Performance-Benchmark durch...")
+        print("\n🔬 Running performance benchmark...")
         benchmark = PerformanceBenchmark()
         results = benchmark.benchmark_simulation(self.massive_objects, time_steps=1000)
 
         if "speedup" in results:
-            print(f"⚡ Rust ist {results['speedup']:.2f}x schneller als Python")
+            print(f"⚡ Rust is {results['speedup']:.2f}x faster than Python")
         else:
-            print("⚠️  Benchmark konnte nicht vollständig ausgeführt werden")
+            print("⚠️  Benchmark could not be run completely")
 
     def update_info_text(self):
         """Update the information text with current integrator status"""
@@ -377,7 +377,7 @@ class RustOrbitVisualizer:
             current_state = obj.getLatestState()
 
             # Position relative to focus
-            # Die Ansicht blickt senkrecht auf die Ekliptik; z fällt weg
+            # The view looks perpendicularly onto the ecliptic; z drops out
             projected_x, projected_y = project_to_ecliptic(current_state.vec_location)
             rel_x = (projected_x - self.center_x) * self.zoom
             rel_y = (projected_y - self.center_y) * self.zoom
@@ -502,7 +502,7 @@ class RustOrbitVisualizer:
     def run(self):
         """Start simulation"""
         integrator_type = "Rust" if self.use_rust else "Python"
-        print(f"Starting Rust-beschleunigte orbital simulation ({integrator_type})...")
+        print(f"Starting Rust-accelerated orbital simulation ({integrator_type})...")
         print("Use keyboard for controls (window must be focused)")
         print("New controls: 't' = Toggle Rust/Python, 'b' = Benchmark")
 
@@ -520,7 +520,7 @@ class RustOrbitVisualizer:
 def main():
     """Main function for Rust-accelerated matplotlib version"""
     print("=" * 60)
-    print("🚀 RUST-BESCHLEUNIGTE ORBITAL SIMULATION")
+    print("🚀 RUST-ACCELERATED ORBITAL SIMULATION")
     print("=" * 60)
     print()
     print("🔬 PHYSICS:")
