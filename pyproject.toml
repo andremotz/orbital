@@ -16,7 +16,7 @@ dependencies = [
 [project.optional-dependencies]
 # the matplotlib viewer, tools/make_figures.py and tools/make_animations.py
 # (animations additionally need ffmpeg on the PATH)
-viz = ["matplotlib>=3.5"]
+viz = ["matplotlib>=3.10.9"]
 # the target search (`orbital target`)
 targeting = ["scipy>=1.11"]
 # linting and formatting; pinned, so a ruff release cannot turn CI red
