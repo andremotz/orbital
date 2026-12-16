@@ -10,12 +10,10 @@ edit_uri: edit/master/docs/
 docs_dir: docs
 
 # The top-level README.md stays for people browsing docs/ on GitHub (it
-# would collide with index.md here); the marketing brief is a working
-# document, not a documentation page. The anchored patterns leave
+# would collide with index.md here). The anchored pattern leaves
 # adr/README.md and specs/README.md in the site as section overviews.
 exclude_docs: |
   /README.md
-  /marketing.md
 
 theme:
   name: material
