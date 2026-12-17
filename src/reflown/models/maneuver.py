@@ -2,7 +2,7 @@ import math
 
 import numpy as np
 
-from orbital.constants import DIMENSIONS
+from reflown.constants import DIMENSIONS
 
 
 class Maneuver:
@@ -150,7 +150,7 @@ class Maneuver:
             # Compute back to the periapsis of the current orbit. Via the
             # orbital elements, because those also cover open orbits -- the
             # capture at a moon is exactly this case.
-            from orbital.physics.elements import elements_from_state
+            from reflown.physics.elements import elements_from_state
 
             current = elements_from_state(vec_location, vec_velocity, mu)
             distance = current.periapsis

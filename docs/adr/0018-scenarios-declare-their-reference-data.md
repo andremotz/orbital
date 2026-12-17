@@ -33,7 +33,7 @@ changes, not data.
   the UTC retrieval time, and the parsed response header — including
   `target_body_source`, the identifier of the trajectory solution Horizons
   answered from.
-- Requests go out with a generic `User-Agent` (`orbital-horizons-fetch`) and
+- Requests go out with a generic `User-Agent` (`reflown-horizons-fetch`) and
   a timeout; a failed retrieval is reported, not dumped as a traceback.
 - The caches committed before this ADR are left as they are. Rewriting them
   would have changed the ground truth of every published number for the sake

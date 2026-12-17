@@ -3,7 +3,7 @@
   "description": "Indian lunar mission, launched on 14 July 2023 at 09:05 UTC from the Satish Dhawan Space Centre on Sriharikota Island on a GSLV-MK3. The lander Vikram soft-landed in the lunar south polar region on 23 August 2023 at 12:32 UTC, at the site named Shiv Shakti Point; lander and rover were designed for one lunar daylight period, about 14 Earth days. The reference ephemeris is the lander's (-158); before it separated from the propulsion module it describes the whole stack.",
   "epoch": "2023-07-14T10:00:00 TDB",
   "time_step": 60,
-  "source": "Initial states and burn profile from JPL Horizons; see src/orbital/horizons_cache/",
+  "source": "Initial states and burn profile from JPL Horizons; see src/reflown/horizons_cache/",
   "reference": {
     "spacecraft": "Chandrayaan-3",
     "horizons_id": "-158",

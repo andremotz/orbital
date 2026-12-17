@@ -17,7 +17,7 @@ reads the committed cache.
 
 import os
 
-from orbital.horizons import (
+from reflown.horizons import (
     BODY_IDS,
     GEOCENTER,
     SOLAR_SYSTEM_BARYCENTER,
@@ -156,7 +156,7 @@ def fetch_maneuvers(scenario, spec, timeout=60):
     Takes markedly longer than the other caches: it propagates the model
     across every sampling interval of the mission.
     """
-    from orbital.detect_maneuvers import run_detection
+    from reflown.detect_maneuvers import run_detection
 
     reference = scenario.reference
     payload = run_detection(

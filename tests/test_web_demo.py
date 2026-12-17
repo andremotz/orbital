@@ -11,7 +11,7 @@ import json
 import os
 import unittest
 
-from orbital.scenario import load_named_scenario
+from reflown.scenario import load_named_scenario
 from tools.make_web_demo import MISSIONS, SAMPLE_SECONDS
 
 DATA_DIR = os.path.join(

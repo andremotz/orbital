@@ -4,7 +4,7 @@ CONST_GRAVITY = 6.6743 * 10**-11
 # Standard gravitational parameters GM in m^3/s^2, from JPL DE440.
 #
 # In celestial mechanics one computes with GM rather than with mass and
-# gravitational constant separately: GM can be determined from orbital
+# gravitational constant separately: GM can be determined from reflown
 # observations to more than ten digits, while G has only been measured to
 # about five digits. Masses are derived as GM/G and inherit this uncertainty.
 # Computing G*M the other way round brings the error back in: with

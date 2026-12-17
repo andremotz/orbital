@@ -19,12 +19,12 @@ import os
 
 import numpy as np
 
-from orbital.constants import DIMENSIONS
-from orbital.models.maneuver import Maneuver
-from orbital.models.massive_object import DEFAULT_HISTORY_LENGTH, MassiveObject
-from orbital.models.oblateness import Oblateness
-from orbital.models.state import State
-from orbital.models.trigger import PeriapsisTrigger, trigger_from_config
+from reflown.constants import DIMENSIONS
+from reflown.models.maneuver import Maneuver
+from reflown.models.massive_object import DEFAULT_HISTORY_LENGTH, MassiveObject
+from reflown.models.oblateness import Oblateness
+from reflown.models.state import State
+from reflown.models.trigger import PeriapsisTrigger, trigger_from_config
 
 SCENARIO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scenarios")
 

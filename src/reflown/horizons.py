@@ -34,7 +34,7 @@ CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "horizons_c
 
 # Sent with every request. Deliberately generic: the request identifies the
 # program, not the person running it.
-USER_AGENT = "orbital-horizons-fetch"
+USER_AGENT = "reflown-horizons-fetch"
 
 KM = 1000.0
 

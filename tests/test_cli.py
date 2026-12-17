@@ -1,4 +1,4 @@
-"""Tests for the `orbital` command line (docs/specs/cli.md)."""
+"""Tests for the `reflown` command line (docs/specs/cli.md)."""
 
 import subprocess
 import sys
@@ -7,7 +7,7 @@ import unittest
 
 def run_cli(*args):
     return subprocess.run(
-        [sys.executable, "-m", "orbital", *args],
+        [sys.executable, "-m", "reflown", *args],
         capture_output=True,
         text=True,
         timeout=600,
@@ -18,7 +18,7 @@ class TestCli(unittest.TestCase):
     def test_version(self):
         result = run_cli("--version")
         self.assertEqual(result.returncode, 0)
-        self.assertIn("orbital", result.stdout)
+        self.assertIn("reflown", result.stdout)
 
     def test_list_names_the_bundled_scenarios(self):
         result = run_cli("list")

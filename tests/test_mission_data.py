@@ -10,9 +10,9 @@ All of that now comes out of the scenario, so these tests work on data alone.
 import os
 import unittest
 
-from orbital.detect_maneuvers import MissionSystem
-from orbital.horizons import HorizonsError
-from orbital.scenario import (
+from reflown.detect_maneuvers import MissionSystem
+from reflown.horizons import HorizonsError
+from reflown.scenario import (
     ScenarioError,
     available_scenarios,
     load_named_scenario,
@@ -29,7 +29,7 @@ def chandrayaan2_raw():
         os.path.dirname(os.path.abspath(__file__)),
         "..",
         "src",
-        "orbital",
+        "reflown",
         "scenarios",
         "chandrayaan2.json",
     )
@@ -202,7 +202,7 @@ class TestDetectionSystem(unittest.TestCase):
 
     def test_the_fetch_command_uses_the_same_ids(self):
         """Both paths must resolve a body the same way, or they disagree."""
-        from orbital.fetch import _horizons_id
+        from reflown.fetch import _horizons_id
 
         raw = chandrayaan2_raw()
         raw["bodies"][0]["name"] = "Nemesis"

@@ -33,7 +33,7 @@ The contract is specified in [specs/kernel-contract.md](../specs/kernel-contract
 - Every force model has to be implemented twice and kept in parity.
 - The parity tests are skipped when the kernel is not built, so the suite
   stays usable with numpy alone. CI builds the kernel and sets
-  `ORBITAL_REQUIRE_RUST=1`, which turns that skip into a failure.
+  `REFLOWN_REQUIRE_RUST=1`, which turns that skip into a failure.
 - The kernel is called once per step and copies every array on the way in and
   out. That boundary is not free, but in mission runs the Python mission
   logic between steps costs more (WI-012).

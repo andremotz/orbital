@@ -9,17 +9,17 @@ import unittest
 
 import numpy as np
 
-from orbital.constants import GM_EARTH
-from orbital.horizons import (
+from reflown.constants import GM_EARTH
+from reflown.horizons import (
     BODY_IDS,
     HorizonsError,
     build_query,
     load_cache,
     parse_vectors,
 )
-from orbital.models.maneuver import Maneuver
-from orbital.physics.elements import elements_from_state
-from orbital.physics.mission import get_mission_acceleration
+from reflown.models.maneuver import Maneuver
+from reflown.physics.elements import elements_from_state
+from reflown.physics.mission import get_mission_acceleration
 from tests.test_physics import make_object
 
 # Shortened but format-faithful excerpt of a real Horizons response

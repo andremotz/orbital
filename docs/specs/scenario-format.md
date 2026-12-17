@@ -3,7 +3,7 @@
 - Status: Current (describes `data/scenario.py` as of commit `83718a0`)
 - Related: ADR-0003, ADR-0004, ADR-0005, ADR-0009, ADR-0010
 
-A scenario is one UTF-8 JSON file in `src/orbital/scenarios/`. Its file name without
+A scenario is one UTF-8 JSON file in `src/reflown/scenarios/`. Its file name without
 `.json` is the scenario's key (`chandrayaan2`, `artemis2`).
 
 ## 1. Conventions
@@ -154,7 +154,7 @@ Each entry of `caches`:
 
 | Key | Type | Required | Meaning |
 |---|---|---|---|
-| `name` | string | yes | File name in `src/orbital/horizons_cache/` without `.json`; unique |
+| `name` | string | yes | File name in `src/reflown/horizons_cache/` without `.json`; unique |
 | `kind` | `initial_state` \| `trajectory` \| `maneuvers` | yes | Shape of the file |
 | `step` | string | yes, except `initial_state` | Horizons `STEP_SIZE`, e.g. `12h` |
 | `fields` | array of `jd`, `date`, `location`, `velocity` | no | Trims each record to these keys |

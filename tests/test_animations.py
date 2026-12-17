@@ -9,8 +9,8 @@ import unittest
 
 import numpy as np
 
-from orbital.horizons import load_cache
-from orbital.scenario import load_named_scenario
+from reflown.horizons import load_cache
+from reflown.scenario import load_named_scenario
 from tools import make_animations
 
 

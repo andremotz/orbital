@@ -17,9 +17,9 @@ import json
 import os
 import sys
 
-from orbital.horizons import load_cache
-from orbital.rust_integration import RustAcceleratedIntegrator
-from orbital.scenario import SCENARIO_DIR, load_named_scenario
+from reflown.horizons import load_cache
+from reflown.rust_integration import RustAcceleratedIntegrator
+from reflown.scenario import SCENARIO_DIR, load_named_scenario
 
 # Simulated span per mission: through the last milestone, with margin to
 # show what happens after (a few lunar orbits, the start of re-entry).

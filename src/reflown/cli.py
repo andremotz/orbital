@@ -1,4 +1,4 @@
-"""The `orbital` command line.
+"""The `reflown` command line.
 
 Implements the user-facing subset of docs/specs/cli.md: `list`, `run`,
 `verify`, `target`, `detect-burns`, `fetch` and `bench`. Figure and animation
@@ -14,7 +14,7 @@ import sys
 
 
 def _cmd_list(args):
-    from orbital.scenario import available_scenarios, load_named_scenario
+    from reflown.scenario import available_scenarios, load_named_scenario
 
     names = available_scenarios()
     if not names:
@@ -32,8 +32,8 @@ def _cmd_list(args):
 
 
 def _cmd_verify(args):
-    from orbital import verification
-    from orbital.scenario import available_scenarios
+    from reflown import verification
+    from reflown.scenario import available_scenarios
 
     names = args.scenario or available_scenarios()
     if not names:
@@ -44,31 +44,31 @@ def _cmd_verify(args):
     for index, name in enumerate(names):
         if index:
             print()
-        failed = verification.main(["orbital verify", name]) or failed
+        failed = verification.main(["reflown verify", name]) or failed
     return failed
 
 
 def _cmd_run(args):
-    from orbital.viz import viewer
+    from reflown.viz import viewer
 
     return viewer.show(args.scenario, backend=args.backend) or 0
 
 
 def _cmd_target(args):
-    from orbital.targeting import main
+    from reflown.targeting import main
 
     return main(args.args)
 
 
 def _cmd_detect_burns(args):
-    from orbital.detect_maneuvers import main
+    from reflown.detect_maneuvers import main
 
     return main(args.args)
 
 
 def _cmd_fetch(args):
-    from orbital.fetch import fetch_scenario
-    from orbital.scenario import load_named_scenario
+    from reflown.fetch import fetch_scenario
+    from reflown.scenario import load_named_scenario
 
     scenario = load_named_scenario(args.scenario)
     print(f"Horizons caches for {scenario.name}:")
@@ -85,19 +85,19 @@ def _cmd_fetch(args):
 
 
 def _cmd_bench(args):
-    from orbital.bench import run_benchmark
+    from reflown.bench import run_benchmark
 
     return run_benchmark(args.scenario, steps=args.steps, repeats=args.repeats)
 
 
 def build_parser():
-    from orbital import __version__
+    from reflown import __version__
 
     parser = argparse.ArgumentParser(
-        prog="orbital",
+        prog="reflown",
         description=__doc__.splitlines()[0],
     )
-    parser.add_argument("--version", action="version", version=f"orbital {__version__}")
+    parser.add_argument("--version", action="version", version=f"reflown {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("list", help="list the bundled scenarios")
@@ -119,10 +119,10 @@ def build_parser():
 
     p = sub.add_parser(
         "target",
-        help="search a manoeuvre target (needs scipy: pip install 'orbital[targeting]')",
+        help="search a manoeuvre target (needs scipy: pip install 'reflown[targeting]')",
     )
     p.add_argument(
-        "args", nargs=argparse.REMAINDER, help="see `orbital target -- --help`"
+        "args", nargs=argparse.REMAINDER, help="see `reflown target -- --help`"
     )
     p.set_defaults(func=_cmd_target)
 
@@ -130,7 +130,7 @@ def build_parser():
         "detect-burns", help="derive burns from the reference ephemeris (online)"
     )
     p.add_argument(
-        "args", nargs=argparse.REMAINDER, help="see `orbital detect-burns -- --help`"
+        "args", nargs=argparse.REMAINDER, help="see `reflown detect-burns -- --help`"
     )
     p.set_defaults(func=_cmd_detect_burns)
 
@@ -182,8 +182,8 @@ def main(argv=None):
         print(f"Missing dependency: {error}", file=sys.stderr)
         return 3
     except Exception as error:
-        from orbital.horizons import HorizonsError
-        from orbital.scenario import ScenarioError
+        from reflown.horizons import HorizonsError
+        from reflown.scenario import ScenarioError
 
         if isinstance(error, ScenarioError):
             print(str(error), file=sys.stderr)

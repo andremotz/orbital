@@ -4,7 +4,7 @@ No test goes over the network. The response parsing works on a saved API
 response in tests/fixtures/, and the cache builders are driven with that
 response substituted for the retrieval.
 
-One live test exists and is skipped unless ORBITAL_LIVE_HORIZONS=1 is set.
+One live test exists and is skipped unless REFLOWN_LIVE_HORIZONS=1 is set.
 It is the only place in the suite that talks to JPL.
 """
 
@@ -14,15 +14,15 @@ import tempfile
 import unittest
 from unittest import mock
 
-from orbital import fetch
-from orbital.horizons import (
+from reflown import fetch
+from reflown.horizons import (
     HorizonsError,
     build_query,
     parse_metadata,
     parse_vectors,
     query_parameters,
 )
-from orbital.scenario import ScenarioError, available_scenarios, load_named_scenario
+from reflown.scenario import ScenarioError, available_scenarios, load_named_scenario
 
 FIXTURE = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
@@ -30,7 +30,7 @@ FIXTURE = os.path.join(
     "horizons_vectors_response.txt",
 )
 
-LIVE = os.environ.get("ORBITAL_LIVE_HORIZONS") == "1"
+LIVE = os.environ.get("REFLOWN_LIVE_HORIZONS") == "1"
 
 
 def saved_response():
@@ -242,7 +242,7 @@ class TestScenarioReference(unittest.TestCase):
                 self.assertTrue(reference.caches)
 
     def test_declared_caches_are_the_ones_in_the_repository(self):
-        from orbital.horizons import available_caches
+        from reflown.horizons import available_caches
 
         present = set(available_caches())
         for key in available_scenarios():
@@ -278,7 +278,7 @@ class TestScenarioReference(unittest.TestCase):
             os.path.dirname(os.path.abspath(__file__)),
             "..",
             "src",
-            "orbital",
+            "reflown",
             "scenarios",
             "chandrayaan2.json",
         )
@@ -291,18 +291,18 @@ class TestScenarioReference(unittest.TestCase):
             with open(broken, "w", encoding="utf-8") as handle:
                 json.dump(raw, handle)
 
-            from orbital.scenario import load_scenario
+            from reflown.scenario import load_scenario
 
             with self.assertRaises(ScenarioError):
                 load_scenario(broken)
 
 
-@unittest.skipUnless(LIVE, "set ORBITAL_LIVE_HORIZONS=1 to query JPL")
+@unittest.skipUnless(LIVE, "set REFLOWN_LIVE_HORIZONS=1 to query JPL")
 class TestLiveRetrieval(unittest.TestCase):
     """Opt-in: the only test that needs a network connection."""
 
     def test_refetching_reproduces_the_committed_trajectory(self):
-        from orbital.horizons import load_cache
+        from reflown.horizons import load_cache
 
         scenario = load_named_scenario("chandrayaan2")
         spec = scenario.reference.cache("trajectory")

@@ -5,7 +5,7 @@
 
 There are two implementations of one integration step: Python
 (`physics.integrator.step`, the reference) and Rust
-(`orbital_rust_kernel.rk4_step_python`). This spec states what both MUST
+(`reflown_rust_kernel.rk4_step_python`). This spec states what both MUST
 compute.
 
 ## 1. Inputs
@@ -86,7 +86,7 @@ result — the J2 case was added after a kernel with J2 off by 1 % passed every
 other parity test.
 
 The parity tests are skipped when the kernel is not importable. With
-`ORBITAL_REQUIRE_RUST=1`, as CI sets it, a missing kernel is a failure.
+`REFLOWN_REQUIRE_RUST=1`, as CI sets it, a missing kernel is a failure.
 
 Note: the two are *not* bit-identical — summation order differs between the
 vectorised NumPy and the scalar Rust code, and Rust exploits Newton's third

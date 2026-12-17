@@ -10,8 +10,8 @@ import time
 
 
 def _time_run(scenario_name, steps, use_rust, time_step=None):
-    from orbital.rust_integration import RustAcceleratedIntegrator
-    from orbital.scenario import load_named_scenario
+    from reflown.rust_integration import RustAcceleratedIntegrator
+    from reflown.scenario import load_named_scenario
 
     scenario = load_named_scenario(scenario_name)
     dt = time_step or scenario.time_step
@@ -27,7 +27,7 @@ def _time_run(scenario_name, steps, use_rust, time_step=None):
 
 def run_benchmark(scenario_name="chandrayaan2", steps=20000, repeats=3):
     """Times both backends and prints a small table. Returns an exit code."""
-    from orbital.rust_integration import RUST_AVAILABLE
+    from reflown.rust_integration import RUST_AVAILABLE
 
     print(
         f"Scenario {scenario_name!r}, {steps} steps, best of {repeats} runs, "

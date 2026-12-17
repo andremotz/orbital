@@ -1,10 +1,10 @@
-site_name: orbital
+site_name: reflown
 site_description: >-
   An N-body simulator that flies real lunar missions against JPL Horizons
   ground truth, and reports honestly how close it gets.
-site_url: https://andremotz.github.io/orbital/
-repo_url: https://github.com/andremotz/orbital
-repo_name: andremotz/orbital
+site_url: https://andremotz.github.io/reflown/
+repo_url: https://github.com/andremotz/reflown
+repo_name: andremotz/reflown
 edit_uri: edit/master/docs/
 
 docs_dir: docs
@@ -62,12 +62,13 @@ nav:
       - "ADR-0016: Docs site with MkDocs on GitHub Pages": adr/0016-docs-site-with-mkdocs-on-github-pages.md
       - "ADR-0017: Web demo replays exported simulation runs": adr/0017-web-demo-replays-exported-runs.md
       - "ADR-0018: Scenarios declare their reference data": adr/0018-scenarios-declare-their-reference-data.md
+      - "ADR-0019: Rename the project to reflown": adr/0019-rename-the-project-to-reflown.md
   - Specs:
       - Overview: specs/README.md
-      - "The orbital command line": specs/cli.md
+      - "The reflown command line": specs/cli.md
       - "Integrator kernel contract": specs/kernel-contract.md
       - "Scenario file format": specs/scenario-format.md
       - "Simulation run API (draft)": specs/simulation-run-api.md
       - "Verification": specs/verification.md
   - Backlog: work-items.md
-  - Live demo: https://andremotz.github.io/orbital/demo/
+  - Live demo: https://andremotz.github.io/reflown/demo/

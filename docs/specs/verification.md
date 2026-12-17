@@ -15,7 +15,7 @@
 A failure in a higher layer says nothing about a lower one. Lower layers MUST
 NOT depend on scenario files or Horizons data.
 
-All tests MUST run offline; Horizons data is read from `src/orbital/horizons_cache/`.
+All tests MUST run offline; Horizons data is read from `src/reflown/horizons_cache/`.
 
 ## 2. Milestones
 

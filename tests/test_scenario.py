@@ -7,16 +7,16 @@ import unittest
 
 import numpy as np
 
-from orbital.constants import GM_EARTH
-from orbital.horizons import load_cache
-from orbital.physics.mission import get_mission_acceleration
-from orbital.scenario import (
+from reflown.constants import GM_EARTH
+from reflown.horizons import load_cache
+from reflown.physics.mission import get_mission_acceleration
+from reflown.scenario import (
     ScenarioError,
     available_scenarios,
     load_named_scenario,
     load_scenario,
 )
-from orbital.verification import (
+from reflown.verification import (
     find_collision,
     format_report,
     track_against_truth,
@@ -264,7 +264,7 @@ class TestBurnReferenceFrame(unittest.TestCase):
 
     def test_prograde_without_frame_follows_absolute_velocity(self):
         bodies = self.make_orbit()
-        from orbital.models.maneuver import Maneuver
+        from reflown.models.maneuver import Maneuver
 
         bodies[1].list_maneuvers.append(Maneuver(0, 100, 1000.0))
         acceleration = get_mission_acceleration(bodies[1], 50.0, bodies)
@@ -276,7 +276,7 @@ class TestBurnReferenceFrame(unittest.TestCase):
     def test_prograde_with_frame_follows_orbital_velocity(self):
         """With the Earth as frame, the thrust must point the other way."""
         bodies = self.make_orbit()
-        from orbital.models.maneuver import Maneuver
+        from reflown.models.maneuver import Maneuver
 
         bodies[1].list_maneuvers.append(Maneuver(0, 100, 1000.0, relative_to="Earth"))
         acceleration = get_mission_acceleration(bodies[1], 50.0, bodies)
@@ -286,7 +286,7 @@ class TestBurnReferenceFrame(unittest.TestCase):
 
     def test_unknown_reference_frame_is_reported(self):
         bodies = self.make_orbit()
-        from orbital.models.maneuver import Maneuver
+        from reflown.models.maneuver import Maneuver
 
         bodies[1].list_maneuvers.append(Maneuver(0, 100, 1000.0, relative_to="Mars"))
 
@@ -460,7 +460,7 @@ class TestArtemisScenario(unittest.TestCase):
         )
 
     def test_verification_cli_succeeds(self):
-        """`orbital verify artemis2` must run through to exit code 0.
+        """`reflown verify artemis2` must run through to exit code 0.
 
         It used to crash in the tracking section -- on the hard-wired
         spacecraft name, and on triggered manoeuvres, whose time_start is
@@ -469,7 +469,7 @@ class TestArtemisScenario(unittest.TestCase):
         import contextlib
         import io
 
-        from orbital import verification
+        from reflown import verification
 
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
