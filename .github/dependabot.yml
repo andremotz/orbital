@@ -5,6 +5,21 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # numpy, matplotlib, scipy and setuptools are declared as floors: the
+    # oldest version this project is known to work with. Raising a floor
+    # without a feature that needs it only shuts out working environments,
+    # so version updates for them are ignored. Security updates are not
+    # affected by `ignore`, and the deliberately pinned tools (ruff, mkdocs,
+    # mkdocs-material) keep getting ordinary version updates.
+    ignore:
+      - dependency-name: numpy
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: matplotlib
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: scipy
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: setuptools
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
   - package-ecosystem: cargo
     directory: /rust_kernel
     schedule:
