@@ -2,7 +2,7 @@
 
 Merges the former root scripts ``main_matplotlib.py`` (pure Python) and
 ``main_matplotlib_rust.py`` (Rust-accelerated) into one module. The physics
-always runs through :class:`orbital.rust_integration.RustAcceleratedIntegrator`;
+always runs through :class:`reflown.rust_integration.RustAcceleratedIntegrator`;
 the ``backend`` parameter selects the Rust kernel, the Python reference
 implementation, or (``"auto"``) the Rust kernel when it is importable.
 
@@ -22,8 +22,8 @@ from collections import deque
 
 import numpy as np
 
-from orbital.scenario import ScenarioError, load_named_scenario
-from orbital.viz.utils import out_of_plane_distance, project_to_ecliptic
+from reflown.scenario import ScenarioError, load_named_scenario
+from reflown.viz.utils import out_of_plane_distance, project_to_ecliptic
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +57,7 @@ def _distance_unit(distance_in_meters):
 def _kernel_available():
     """True when the compiled Rust kernel can be imported."""
     try:
-        from orbital import _kernel  # noqa: F401
+        from reflown import _kernel  # noqa: F401
     except ImportError:
         return False
     return True
@@ -73,7 +73,7 @@ def _resolve_use_rust(backend):
         return False
     if backend == "rust":
         if not _kernel_available():
-            print(f"orbital run: {_MISSING_KERNEL}", file=sys.stderr)
+            print(f"reflown run: {_MISSING_KERNEL}", file=sys.stderr)
             raise SystemExit(3)
         return True
     if backend == "auto":
@@ -103,7 +103,7 @@ class OrbitViewer:
 
         # Imported here, not at module level: the integrator module probes the
         # kernel (and warns on stderr) as soon as it is imported.
-        from orbital.rust_integration import RustAcceleratedIntegrator
+        from reflown.rust_integration import RustAcceleratedIntegrator
 
         self.integrator = RustAcceleratedIntegrator(use_rust=self.use_rust)
 
@@ -450,7 +450,7 @@ class OrbitViewer:
         import matplotlib.pyplot as plt
 
         logger.info(
-            "Starting orbital viewer: scenario %r, %s backend",
+            "Starting reflown viewer: scenario %r, %s backend",
             self.scenario_name,
             "Rust" if self.use_rust else "Python",
         )
@@ -473,9 +473,9 @@ def show(scenario_name=DEFAULT_SCENARIO, backend="auto"):
 
 
 def main(argv=None):
-    """Command-line entry point: ``orbital run <scenario> [--backend ...]``."""
+    """Command-line entry point: ``reflown run <scenario> [--backend ...]``."""
     parser = argparse.ArgumentParser(
-        prog="orbital run",
+        prog="reflown run",
         description="Run a scenario in the interactive matplotlib viewer.",
     )
     parser.add_argument(
@@ -495,7 +495,7 @@ def main(argv=None):
     try:
         import matplotlib  # noqa: F401
     except ImportError:
-        print("matplotlib is required: pip install 'orbital[viz]'", file=sys.stderr)
+        print("matplotlib is required: pip install 'reflown[viz]'", file=sys.stderr)
         raise SystemExit(3) from None
 
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)

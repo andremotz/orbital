@@ -29,8 +29,8 @@ import sys
 
 import numpy as np
 
-from orbital.rust_integration import RustAcceleratedIntegrator
-from orbital.scenario import SCENARIO_DIR, ScenarioError, load_named_scenario
+from reflown.rust_integration import RustAcceleratedIntegrator
+from reflown.scenario import SCENARIO_DIR, ScenarioError, load_named_scenario
 
 # Beyond this distance a run counts as a miss. The value lies far above any
 # lunar sphere of influence, so that the search still sees a gradient even

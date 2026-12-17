@@ -18,12 +18,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from orbital.constants import GM_EARTH
-from orbital.horizons import load_cache
-from orbital.physics.elements import elements_from_state
-from orbital.rust_integration import RustAcceleratedIntegrator
-from orbital.scenario import load_named_scenario
-from orbital.viz.plotstyle import (
+from reflown.constants import GM_EARTH
+from reflown.horizons import load_cache
+from reflown.physics.elements import elements_from_state
+from reflown.rust_integration import RustAcceleratedIntegrator
+from reflown.scenario import load_named_scenario
+from reflown.viz.plotstyle import (
     ACCENT,
     BACKGROUND,
     FOREGROUND,
@@ -285,7 +285,7 @@ def figure_trigger_effect(outdir):
     """
     import json
 
-    from orbital.scenario import SCENARIO_DIR
+    from reflown.scenario import SCENARIO_DIR
 
     truth = load_cache("chandrayaan2_truth")["records"]
     epoch = truth[0]["jd"]

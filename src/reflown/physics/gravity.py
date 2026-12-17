@@ -1,6 +1,6 @@
 import numpy as np
 
-from orbital.constants import DIMENSIONS
+from reflown.constants import DIMENSIONS
 
 
 def accelerations(positions, mus):

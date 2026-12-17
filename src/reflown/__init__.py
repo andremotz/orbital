@@ -1,12 +1,12 @@
-"""orbital -- an N-body simulator that flies real missions against JPL
+"""reflown -- an N-body simulator that flies real missions against JPL
 Horizons ephemerides.
 
 Quickstart:
 
-    import orbital
+    import reflown
 
-    scenario = orbital.load_scenario("chandrayaan2")
-    results, collision = orbital.verify(scenario)
+    scenario = reflown.load_scenario("chandrayaan2")
+    results, collision = reflown.verify(scenario)
     for result in results:
         print(result.milestone.name, "ok" if result.within_tolerance else "missed")
 
@@ -25,7 +25,7 @@ def load_scenario(scenario, history_length=None):
     JSON by path."""
     import os
 
-    from orbital import scenario as _scenario
+    from reflown import scenario as _scenario
 
     name = str(scenario)
     if os.path.sep in name or name.endswith(".json"):
@@ -39,13 +39,13 @@ def verify(scenario, time_step=None):
     Returns ``(results, collision)``: one result per milestone, and the
     first body interpenetration or None.
     """
-    from orbital.verification import verify_scenario
+    from reflown.verification import verify_scenario
 
     return verify_scenario(scenario, time_step)
 
 
 def available_scenarios():
     """Names of the bundled scenarios."""
-    from orbital import scenario as _scenario
+    from reflown import scenario as _scenario
 
     return _scenario.available_scenarios()

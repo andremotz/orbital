@@ -3,7 +3,7 @@ requires = ["setuptools>=77", "setuptools-rust>=1.10"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "orbital"
+name = "reflown"
 version = "0.1.0"
 description = "N-body simulator that flies real lunar missions against JPL Horizons ephemerides"
 readme = "README.md"
@@ -17,20 +17,20 @@ dependencies = [
 # the matplotlib viewer, tools/make_figures.py and tools/make_animations.py
 # (animations additionally need ffmpeg on the PATH)
 viz = ["matplotlib>=3.5"]
-# the target search (`orbital target`)
+# the target search (`reflown target`)
 targeting = ["scipy>=1.11"]
 # linting and formatting; pinned, so a ruff release cannot turn CI red
 lint = ["ruff==0.17.6"]
 # the documentation site (ADR-0016); pinned for the same reason
 docs = ["mkdocs==1.6.1", "mkdocs-material==9.7.7"]
 # everything needed to run every command, the test suite and the linters
-dev = ["orbital[viz,targeting,lint,docs]"]
+dev = ["reflown[viz,targeting,lint,docs]"]
 
 [project.scripts]
-orbital = "orbital.cli:main"
+reflown = "reflown.cli:main"
 
 [project.urls]
-Repository = "https://github.com/andremotz/orbital"
+Repository = "https://github.com/andremotz/reflown"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -38,13 +38,13 @@ where = ["src"]
 [tool.setuptools.package-data]
 # The scenarios and the Horizons ground-truth caches ship with the package,
 # so verification works from any directory (and from a wheel).
-orbital = ["scenarios/*.json", "horizons_cache/*.json"]
+reflown = ["scenarios/*.json", "horizons_cache/*.json"]
 
 # The Rust kernel is an optional extension module: `pip install .` builds it
 # when a Rust toolchain is present and installs the pure-Python package when
 # not (ADR-0006: Python stays the reference implementation).
 [[tool.setuptools-rust.ext-modules]]
-target = "orbital._kernel"
+target = "reflown._kernel"
 path = "rust_kernel/Cargo.toml"
 binding = "PyO3"
 optional = true

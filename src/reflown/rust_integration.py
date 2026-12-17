@@ -11,20 +11,20 @@ import time
 
 import numpy as np
 
-from orbital.constants import DIMENSIONS
-from orbital.models.state import State
-from orbital.physics.integrator import step as python_step
-from orbital.physics.mission import mission_accelerations
+from reflown.constants import DIMENSIONS
+from reflown.models.state import State
+from reflown.physics.integrator import step as python_step
+from reflown.physics.mission import mission_accelerations
 
 try:
-    from orbital import _kernel as orbital_rust_kernel
+    from reflown import _kernel as reflown_rust_kernel
 
     RUST_AVAILABLE = True
 except ImportError as e:
     print(f"⚠️  Rust kernel not available: {e}")
     print("   Run './build_rust_kernel.sh'")
     RUST_AVAILABLE = False
-    orbital_rust_kernel = None
+    reflown_rust_kernel = None
 
 
 def gather_arrays(massive_objects: list, time: float):
@@ -85,7 +85,7 @@ class RustAcceleratedIntegrator:
             arrays = gather_arrays(massive_objects, time)
             mus, positions, velocities, thrust, j2, radii, poles = arrays
 
-            new_positions, new_velocities = orbital_rust_kernel.rk4_step_python(
+            new_positions, new_velocities = reflown_rust_kernel.rk4_step_python(
                 mus, positions, velocities, thrust, j2, radii, poles, time_step
             )
 

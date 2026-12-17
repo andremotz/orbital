@@ -1,11 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 
-# Builds the optional Rust kernel as orbital._kernel by (re)installing the
+# Builds the optional Rust kernel as reflown._kernel by (re)installing the
 # package in editable mode. pip drives cargo through setuptools-rust (see
 # pyproject.toml), building against the interpreter that runs the install --
 # so the kernel always matches the Python that will import it.
-echo "🔧 Compiling the Rust kernel (orbital._kernel)..."
+echo "🔧 Compiling the Rust kernel (reflown._kernel)..."
 
 cd "$(dirname "$0")"
 
@@ -27,11 +27,11 @@ echo "🐍 Building for: $PYTHON ($("$PYTHON" --version 2>&1))"
 
 "$PYTHON" -m pip install --quiet --no-deps --force-reinstall -e .
 
-if "$PYTHON" -c "from orbital import _kernel" 2>/dev/null; then
-    echo "✅ Rust kernel compiled and importable as orbital._kernel"
+if "$PYTHON" -c "from reflown import _kernel" 2>/dev/null; then
+    echo "✅ Rust kernel compiled and importable as reflown._kernel"
 else
     echo "❌ The built kernel cannot be imported!"
-    "$PYTHON" -c "from orbital import _kernel"
+    "$PYTHON" -c "from reflown import _kernel"
     exit 1
 fi
 

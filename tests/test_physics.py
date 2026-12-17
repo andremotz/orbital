@@ -14,18 +14,18 @@ import unittest
 
 import numpy as np
 
-from orbital.constants import CONST_GRAVITY, DIMENSIONS, GM_EARTH, GM_SUN
-from orbital.models.maneuver import Maneuver
-from orbital.models.massive_object import MassiveObject
-from orbital.models.oblateness import Oblateness
-from orbital.models.state import State
-from orbital.physics.gravity import (
+from reflown.constants import CONST_GRAVITY, DIMENSIONS, GM_EARTH, GM_SUN
+from reflown.models.maneuver import Maneuver
+from reflown.models.massive_object import MassiveObject
+from reflown.models.oblateness import Oblateness
+from reflown.models.state import State
+from reflown.physics.gravity import (
     accelerations,
     get_acceleration,
     oblateness_accelerations,
 )
-from orbital.physics.integrator import step
-from orbital.physics.mission import get_mission_acceleration
+from reflown.physics.integrator import step
+from reflown.physics.mission import get_mission_acceleration
 
 MASS_SUN = 1.989e30
 AU = 1.5e11

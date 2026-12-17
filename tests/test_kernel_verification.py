@@ -18,7 +18,7 @@ import unittest
 
 import numpy as np
 
-from orbital.constants import CONST_GRAVITY
+from reflown.constants import CONST_GRAVITY
 from tests.test_physics import advance, make_object
 
 MASS_SUN = 1.989e30

@@ -13,13 +13,13 @@ import unittest
 
 import numpy as np
 
-from orbital.constants import GM_EARTH
-from orbital.models.maneuver import Maneuver
-from orbital.models.massive_object import MassiveObject
-from orbital.models.oblateness import Oblateness
-from orbital.models.state import State
-from orbital.physics.integrator import step
-from orbital.rust_integration import (
+from reflown.constants import GM_EARTH
+from reflown.models.maneuver import Maneuver
+from reflown.models.massive_object import MassiveObject
+from reflown.models.oblateness import Oblateness
+from reflown.models.state import State
+from reflown.physics.integrator import step
+from reflown.rust_integration import (
     RUST_AVAILABLE,
     RustAcceleratedIntegrator,
     gather_arrays,
@@ -27,7 +27,7 @@ from orbital.rust_integration import (
 from tests.test_physics import AU, MASS_SUN, circular_orbit_pair, make_object
 
 if RUST_AVAILABLE:
-    from orbital import _kernel as orbital_rust_kernel
+    from reflown import _kernel as reflown_rust_kernel
 
 
 def scenario():
@@ -104,7 +104,7 @@ def oblate_earth_with_satellite(oblateness=True):
     return [earth, satellite]
 
 
-REQUIRE_RUST = os.environ.get("ORBITAL_REQUIRE_RUST") == "1"
+REQUIRE_RUST = os.environ.get("REFLOWN_REQUIRE_RUST") == "1"
 
 
 class TestKernelIsRequired(unittest.TestCase):
@@ -112,14 +112,14 @@ class TestKernelIsRequired(unittest.TestCase):
 
     Locally the parity tests are skipped without a kernel, so the suite stays
     usable with nothing but numpy. In CI that skip would hide a kernel that
-    failed to build or import. Setting ORBITAL_REQUIRE_RUST=1 makes it fail.
+    failed to build or import. Setting REFLOWN_REQUIRE_RUST=1 makes it fail.
     """
 
-    @unittest.skipUnless(REQUIRE_RUST, "ORBITAL_REQUIRE_RUST is not set")
+    @unittest.skipUnless(REQUIRE_RUST, "REFLOWN_REQUIRE_RUST is not set")
     def test_kernel_is_importable(self):
         self.assertTrue(
             RUST_AVAILABLE,
-            "ORBITAL_REQUIRE_RUST=1, but orbital._kernel cannot be imported",
+            "REFLOWN_REQUIRE_RUST=1, but reflown._kernel cannot be imported",
         )
 
 
@@ -273,7 +273,7 @@ class TestRustKernelContract(unittest.TestCase):
         )
 
         with self.assertRaises(ValueError):
-            orbital_rust_kernel.rk4_step_python(
+            reflown_rust_kernel.rk4_step_python(
                 mus, positions[:1], velocities, thrust, j2, radii, poles, 60.0
             )
 
@@ -284,7 +284,7 @@ class TestRustKernelContract(unittest.TestCase):
         )
 
         with self.assertRaises(ValueError):
-            orbital_rust_kernel.rk4_step_python(
+            reflown_rust_kernel.rk4_step_python(
                 mus, positions, velocities, thrust, j2[:1], radii, poles, 60.0
             )
 
@@ -298,7 +298,7 @@ class TestRustKernelContract(unittest.TestCase):
         # Every second row -- the underlying memory is no longer contiguous.
         # numpy reports this as a TypeError ("not contiguous or is misaligned").
         with self.assertRaises(TypeError):
-            orbital_rust_kernel.rk4_step_python(
+            reflown_rust_kernel.rk4_step_python(
                 mus[::2],
                 positions[::2],
                 velocities[::2],

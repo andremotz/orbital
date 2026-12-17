@@ -3,7 +3,7 @@
   "description": "Indian lunar mission, launched on 22 July 2019 on an LVM3-M1 from the Satish Dhawan Space Centre. The orbiter is still operating today; the lander Vikram crashed onto the lunar surface during its descent attempt on 6 September 2019.",
   "epoch": "2019-07-22T10:00:00 TDB",
   "time_step": 60,
-  "source": "Initial states and burn profile from JPL Horizons; see src/orbital/horizons_cache/",
+  "source": "Initial states and burn profile from JPL Horizons; see src/reflown/horizons_cache/",
   "provenance": {
     "initial_state": "JPL Horizons, Chandrayaan-2 orbiter (-152), orbit solution fitted to DSN tracking data",
     "frame": "Ecliptic J2000; Sun/Earth/Moon relative to the solar-system barycentre, Chandrayaan-2 geocentric",
