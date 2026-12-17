@@ -1,6 +1,6 @@
 # Work items
 
-Backlog as of 2026-12-16. WI-001 (CI), WI-002 (`pyproject.toml`), WI-003
+Backlog as of 2026-12-17. WI-001 (CI), WI-002 (`pyproject.toml`), WI-003
 (statements that were no longer true), WI-004 (ruff), WI-013 (translate to
 English), WI-005 (package layout), WI-006 (single CLI), WI-023 (docs
 site), WI-024 (web demo), WI-015 (fetch command and cache provenance),
@@ -12,8 +12,35 @@ A work item is done when its acceptance criteria hold and the test suite is
 green. Done items are removed from this file; the commit message carries the
 ID.
 
+## Decision: the project is renamed to `reflown`
+
+André decided on 2026-12-16 that `andremotz/orbital` becomes
+`andremotz/reflown` — one name everywhere, from the GitHub repository to
+`pip install reflown`, `import reflown` and `reflown verify chandrayaan2`.
+It must land before v0.1.0 is tagged: there is no release, tag or PyPI
+package yet, so nobody depends on the name, and after a launch the same
+change would break links, installs and citations. WI-026 carries the work.
+
+Licence, PyPI publication, the `reflown.space` domain and a Zenodo DOI are
+separate decisions and are **not** part of that work item.
+
+Source for WI-026 to WI-032: the engineering handovers
+`~/Development/orbital-marketing/uebergabe/2026-12-16-rename-to-reflown.md`
+(file-by-file rename checklist) and `2026-12-17-reflown-dev.md` (this
+intake). Report back to that project per item: dev ID, priority, blocker,
+source, test criterion, and later the actual state.
+
 | ID | Title | Size | Depends on |
 |---|---|---|---|
+| **P0 — before launch** | | | |
+| [WI-026](#wi-026-rename-the-project-to-reflown) | Rename the project to `reflown` | M | – |
+| [WI-027](#wi-027-pre-release-validation) | Pre-release validation | M | WI-026 |
+| [WI-028](#wi-028-extend-the-browser-replay) | Extend the browser replay | L | WI-026 |
+| [WI-029](#wi-029-measure-the-way-into-the-demo) | Measure the way into the demo | M | WI-028 |
+| **P1 — before the joint recording** | | | |
+| [WI-030](#wi-030-reproducible-mission-export) | Reproducible mission export | L | WI-007 |
+| [WI-031](#wi-031-reproduce-the-artemis-ii-return-leg-deviation) | Reproduce the Artemis II return-leg deviation | M | – |
+| [WI-032](#wi-032-triage-mission-candidates-for-the-series) | Triage mission candidates for the series | M | – |
 | **Next — structure** | | | |
 | [WI-007](#wi-007-simulation-run-object) | `Simulation` run object | L | – |
 | [WI-008](#wi-008-no-silent-backend-fallback-no-prints-in-library-code) | No silent backend fallback, no prints in library code | S | – |
@@ -31,6 +58,181 @@ ID.
 | [WI-022](#wi-022-repository-hygiene) | Repository hygiene | S | – |
 
 ---
+
+## P0 — before launch
+
+### WI-026: Rename the project to `reflown`
+
+**Why / what.** The decision above. Walk the file-by-file checklist in
+`2026-12-16-rename-to-reflown.md` against current `master` before starting —
+it was written against an older HEAD and the tree has since gained
+`orbital fetch`, `src/orbital/fetch.py`, the Chandrayaan-3 scenario and its
+caches. Scope: GitHub repository, the local `origin` remote, the Python
+package and CLI, the Rust binding (`orbital._kernel`, `orbital_rust_kernel`,
+`Cargo.lock`), CI workflows, documentation, Pages, the demo page, and the
+citation metadata.
+
+Do **not** assume GitHub redirects Pages. It redirects the repository URL
+(web and git), but `andremotz.github.io/orbital/` will return 404 and the
+site moves to `andremotz.github.io/reflown/`. Every link to the docs and the
+demo has to move in the same change. No compatibility shim for the old
+import name — there are no users yet. Existing ADRs are historical records:
+fix commands and paths that would otherwise be wrong, leave their reasoning
+alone, and add a short new ADR recording the rename.
+
+**Blocker.** None technically. The GitHub rename itself is André's action
+(web UI or `gh repo rename reflown`).
+
+**Acceptance.** `git grep -i orbital` returns only legitimate uses (orbital
+mechanics, "orbital elements", historical ADR text, the CHANGELOG entry
+about the rename). In a fresh venv,
+`pip install "reflown[viz] @ git+https://github.com/andremotz/reflown"`
+works with and without a Rust toolchain, and `reflown list` and
+`reflown verify chandrayaan2` run. Full suite, Rust parity tests and
+`mkdocs build --strict` green in CI. Docs site and demo live under
+`andremotz.github.io/reflown/`. Afterwards report the new public URLs, the
+commit and the real installation paths back to the marketing project — it
+treats `reflown` as "not yet true" and will not use the name in any post
+until then.
+
+### WI-027: Pre-release validation
+
+**Why / what.** Before v0.1.0 is tagged, verify the things a first-time user
+hits, rather than assuming them: a fresh installation with and without a
+Rust toolchain, an English CLI end to end, Python/Rust parity, every bundled
+scenario loading, and a strict docs build. Check that the version in
+`pyproject.toml`, `CITATION.cff` and `CHANGELOG.md` agree with the tag.
+
+Download counts may only be reported for assets that actually exist — a
+GitHub release asset or the project's own PyPI package. Until one of those
+exists, the honest answer to "how many downloads" is that it is not
+measurable.
+
+**Blocker.** WI-026 (validate the renamed artefacts, not the old ones).
+
+**Acceptance.** A documented checklist run whose output is recorded, all
+three missions verifying with exit 0 from a fresh install, and the version
+numbers consistent across the three files.
+
+### WI-028: Extend the browser replay
+
+**Why / what.** Extend the existing `docs/demo/index.html` — it already has
+play/scrub and two missions — rather than building a second viewer. Keep the
+page labelled as a replay of a recorded run.
+
+Wanted: a mobile entry view that gets to the interesting manoeuvre in one
+tap; stable deep links such as `demo/?mission=artemis2&event=tli`, with
+invalid ids caught and unknown campaign parameters tolerated rather than
+fatal; Chandrayaan-3 added, with a comparison against Chandrayaan-2; the
+full lunar arc and the return leg; and a reference/model toggle. Readable at
+360 px wide, a comprehensible error when data fails to load, and tests that
+exercise the new Pages sub-path.
+
+An installation-free in-browser *simulation* with an adjustable parameter is
+a separate, later evaluation — not this item, and never to be conflated with
+the replay.
+
+**Blocker.** WI-026 for the new Pages sub-path; otherwise the link tests
+have to be rewritten twice.
+
+**Acceptance.** Deep links resolve to the named mission and event, an
+invalid id degrades gracefully instead of breaking the page, the page is
+usable at 360 px, Chandrayaan-3 and the comparison render, and the demo
+tests pass against the new path.
+
+### WI-029: Measure the way into the demo
+
+**Why / what.** Make the path profile → demo → first real playback start →
+manoeuvre seen → repository measurable, so claims about reach are based on
+something. Aggregate **only** if a data-minimising measurement is actually
+set up; without a backend the honest status is "not available", stated as
+such rather than estimated.
+
+Proposed definitions, to keep the numbers meaningful: `replay_start` fires
+only after a user action **and** the first rendered progress, once per
+loaded replay — not on autoplay and not on reload. A user's own simulation
+run would be a separate `simulation_complete` event and must never be
+equated with a replay start. Do not switch on any tracker for marketing
+purposes alone.
+
+**Blocker.** Needs a decision from André on whether any measurement backend
+is wanted at all. Until then this item stays specified but unimplemented.
+
+**Acceptance.** Either a documented, data-minimising measurement whose event
+definitions match the above, or an explicit written "not measurable" with
+the reason.
+
+## P1 — before the joint recording
+
+### WI-030: Reproducible mission export
+
+**Why / what.** Video and demo both need the same exported run, and it has
+to be reproducible months later. Agree one versioned export format, built on
+the existing tools and on WI-007 rather than beside them.
+
+The manifest must carry: commit, backend, time system, t0, frame, units,
+body ids, source/cache, what was actually flown versus planned, reference
+and simulation sampled at the **same** epochs, body trajectories, events,
+Δv, target versus actual values, and the known limits. No extrapolation
+past the end of the data.
+
+**Blocker.** WI-007 (`Simulation` run object) — without it the export would
+re-create the per-evaluation scenario reloading it is meant to remove.
+
+**Acceptance.** Artemis II and both Chandrayaan scenarios export without
+hard-coded indices, and Δv and position error are reported separately, not
+rolled into one figure.
+
+### WI-031: Reproduce the Artemis II return-leg deviation
+
+**Why / what.** The marketing project recorded a return-leg deviation in
+`~/Development/orbital-marketing/wiki/work/WI-007-rueckflug.md`. Reproduce
+it independently before any of it is said on camera. Investigate step size,
+epoch alignment, the lunar reference, and missing forces or manoeuvres.
+
+Report back verified statements **with** their limitations. Both Chandrayaan
+missions form one editorial episode but stay separate simulation runs;
+supply the comparison quantity and the numbers that hold up.
+
+**Blocker.** None.
+
+**Acceptance.** The deviation is reproduced or refuted with a stated cause,
+and every number handed back names its own uncertainty and what it does not
+show.
+
+### WI-032: Triage mission candidates for the series
+
+**Why / what.** Decide which missions are feasible before the single
+recording, not eight new frameworks. Candidates named for S01: Apollo 11,
+HGS-1/AsiaSat 3 (or another rescue), Voyager 1/2 Grand Tour,
+Cassini–Huygens, Mercury orbit versus a Jupiter flyby, and Artemis III
+strictly as a dated plan. Keep Artemis I, Apollo 8/13, CAPSTONE, Parker,
+BepiColombo and Rosetta on the list.
+
+Per candidate, settle four things first: data access, model gaps, a feasible
+time window, and visual evidence. A historical or planned trajectory without
+a complete reference must never be listed as validated. Where data is
+missing, name the blocker instead of carrying the candidate forward. The
+catalogue is `~/Development/orbital-marketing/wiki/missionen.md`.
+
+**Source triage delivered 2026-12-17** (marketing, for reference — not yet
+independently checked here): `uebergabe/missionen/WI-018.md`,
+`recherche/missionen/WI-018.md` and `wiki/serie/auswahl.md`, all under
+`~/Development/orbital-marketing/`. What they settle:
+
+- **NEAR** is the first well-documented rescue case — the one to look at first.
+- **HGS-1** and **ISEE-3/ICE** stay separate candidates, not folded into the
+  same rescue episode.
+- **Mercury versus Jupiter** is a comparison of two orbit insertions,
+  MESSENGER against Juno — not a flyby.
+- **No cost ranking** is implied by that ordering.
+- **Artemis III** remains a dated plan only, never listed as validated.
+
+**Blocker.** Horizons coverage is unknown per candidate until queried — the
+lookup API is the first step, as it was for Chandrayaan-3.
+
+**Acceptance.** A written verdict per candidate with the four points
+answered, and marketing has the episode suitability before the recording.
 
 ## Next — structure
 
