@@ -33,7 +33,7 @@ jobs:
       # --strict turns broken internal links into build failures
       - name: Build the site
         run: mkdocs build --strict
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         with:
           path: site
