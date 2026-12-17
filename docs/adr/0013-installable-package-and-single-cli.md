@@ -2,6 +2,8 @@
 
 - Status: Accepted (2026-12-16)
 - Date: 2026-11-22
+- Note: the package and console script named here were renamed to `reflown`
+  by ADR-0019; the names below are the historical ones.
 
 ## Context
 
