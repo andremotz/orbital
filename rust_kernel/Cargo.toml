@@ -1,10 +1,10 @@
 [package]
-name = "orbital_rust_kernel"
+name = "reflown_rust_kernel"
 version = "0.1.0"
 edition = "2021"
 
 [lib]
-name = "orbital_rust_kernel"
+name = "reflown_rust_kernel"
 crate-type = ["cdylib"]
 
 [dependencies]

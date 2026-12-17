@@ -17,13 +17,13 @@ pay off (see below).
 ## 📁 Project structure
 
 ```
-orbital/
+reflown/
 ├── rust_kernel/                     # Rust kernel for the RK4 computation
 │   ├── Cargo.toml                  # Rust project configuration
 │   └── src/lib.rs                  # main implementation
-├── src/orbital/rust_integration.py # Python interface to the Rust kernel
-├── src/orbital/viz/viewer.py       # matplotlib viewer (orbital run)
-├── src/orbital/bench.py            # Python-vs-Rust timing (orbital bench)
+├── src/reflown/rust_integration.py # Python interface to the Rust kernel
+├── src/reflown/viz/viewer.py       # matplotlib viewer (reflown run)
+├── src/reflown/bench.py            # Python-vs-Rust timing (reflown bench)
 ├── tests/test_rust_parity.py       # holds both implementations together
 ├── build_rust_kernel.sh            # build script (wraps pip)
 └── RUST_INTEGRATION.md             # this file
@@ -48,7 +48,7 @@ cargo --version
 ./build_rust_kernel.sh
 ```
 
-The kernel is an optional extension module, `orbital._kernel`, built by
+The kernel is an optional extension module, `reflown._kernel`, built by
 pip through setuptools-rust (see `pyproject.toml`): `pip install -e .`
 builds it whenever a Rust toolchain is on the PATH, and installs the
 pure-Python package when not. The script is a thin wrapper around that
@@ -75,7 +75,7 @@ are pinned to 0.30; the CI builds against Python 3.10 and 3.14.
 ### The viewer
 
 ```bash
-orbital run chandrayaan2 --backend auto   # rust when built, else python
+reflown run chandrayaan2 --backend auto   # rust when built, else python
 ```
 
 **Keys:**
@@ -89,7 +89,7 @@ orbital run chandrayaan2 --backend auto   # rust when built, else python
 ### Benchmark
 
 ```bash
-orbital bench chandrayaan2 --steps 20000
+reflown bench chandrayaan2 --steps 20000
 ```
 
 Each run loads the scenario afresh (see "Measured values" below for why).
@@ -97,7 +97,7 @@ Each run loads the scenario afresh (see "Measured values" below for why).
 ### Integration into your own code
 
 ```python
-from orbital.rust_integration import RustAcceleratedIntegrator
+from reflown.rust_integration import RustAcceleratedIntegrator
 
 integrator = RustAcceleratedIntegrator(use_rust=True)
 integrator.calculate_states_batch(massive_objects, time_step, simulation_time)
@@ -152,7 +152,7 @@ work grows quadratically with the number of bodies.
 ### Running the benchmark
 
 ```bash
-orbital bench chandrayaan2
+reflown bench chandrayaan2
 ```
 
 ## 🔧 Technical details
@@ -218,14 +218,14 @@ cargo build --release
 ./build_rust_kernel.sh
 
 # Test the import
-python -c "from orbital import _kernel; print('OK')"
+python -c "from reflown import _kernel; print('OK')"
 ```
 
 ### Performance is not better
 
 1. **Check that Rust is in use**: press `t` in the viewer, or watch the backend field in its title
 2. **Rebuild the kernel**: `./build_rust_kernel.sh`
-3. **Check the benchmark results**: `orbital bench`
+3. **Check the benchmark results**: `reflown bench`
 
 ## 🔮 Possible extensions
 
