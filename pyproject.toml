@@ -20,7 +20,7 @@ viz = ["matplotlib>=3.5"]
 # the target search (`reflown target`)
 targeting = ["scipy>=1.11"]
 # linting and formatting; pinned, so a ruff release cannot turn CI red
-lint = ["ruff==0.17.6"]
+lint = ["ruff==0.17.7"]
 # the documentation site (ADR-0016); pinned for the same reason
 docs = ["mkdocs==1.6.1", "mkdocs-material==9.7.7"]
 # everything needed to run every command, the test suite and the linters
