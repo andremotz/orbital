@@ -17,9 +17,18 @@ ID.
 André decided on 2026-12-16 that `andremotz/orbital` becomes
 `andremotz/reflown` — one name everywhere, from the GitHub repository to
 `pip install reflown`, `import reflown` and `reflown verify chandrayaan2`.
-It must land before v0.1.0 is tagged: there is no release, tag or PyPI
+It had to land before v0.1.0 was tagged: there is no release, tag or PyPI
 package yet, so nobody depends on the name, and after a launch the same
-change would break links, installs and citations. WI-026 carries the work.
+change would break links, installs and citations.
+
+**Done on 2026-12-17** (WI-026, merge commit `f3a7660`). The repository, the
+package, the CLI, the Rust crate, CI, the docs site and the demo all carry
+the new name; `github.com/andremotz/orbital` redirects, the old Pages
+address `andremotz.github.io/orbital/` does not and returns 404. One clause
+of that work item is still open and is not an engineering task: reporting
+the new URLs, the commit and the tested install command back to the
+marketing project, which treats `reflown` as "not yet true" until it hears
+them.
 
 Licence, PyPI publication, the `reflown.space` domain and a Zenodo DOI are
 separate decisions and are **not** part of that work item.
@@ -33,9 +42,8 @@ source, test criterion, and later the actual state.
 | ID | Title | Size | Depends on |
 |---|---|---|---|
 | **P0 — before launch** | | | |
-| [WI-026](#wi-026-rename-the-project-to-reflown) | Rename the project to `reflown` | M | – |
-| [WI-027](#wi-027-pre-release-validation) | Pre-release validation | M | WI-026 |
-| [WI-028](#wi-028-extend-the-browser-replay) | Extend the browser replay | L | WI-026 |
+| [WI-027](#wi-027-pre-release-validation) | Pre-release validation | M | – |
+| [WI-028](#wi-028-extend-the-browser-replay) | Extend the browser replay | L | – |
 | [WI-029](#wi-029-measure-the-way-into-the-demo) | Measure the way into the demo | M | WI-028 |
 | **P1 — before the joint recording** | | | |
 | [WI-030](#wi-030-reproducible-mission-export) | Reproducible mission export | L | WI-007 |
@@ -61,40 +69,6 @@ source, test criterion, and later the actual state.
 
 ## P0 — before launch
 
-### WI-026: Rename the project to `reflown`
-
-**Why / what.** The decision above. Walk the file-by-file checklist in
-`2026-12-16-rename-to-reflown.md` against current `master` before starting —
-it was written against an older HEAD and the tree has since gained
-`orbital fetch`, `src/orbital/fetch.py`, the Chandrayaan-3 scenario and its
-caches. Scope: GitHub repository, the local `origin` remote, the Python
-package and CLI, the Rust binding (`orbital._kernel`, `orbital_rust_kernel`,
-`Cargo.lock`), CI workflows, documentation, Pages, the demo page, and the
-citation metadata.
-
-Do **not** assume GitHub redirects Pages. It redirects the repository URL
-(web and git), but `andremotz.github.io/orbital/` will return 404 and the
-site moves to `andremotz.github.io/reflown/`. Every link to the docs and the
-demo has to move in the same change. No compatibility shim for the old
-import name — there are no users yet. Existing ADRs are historical records:
-fix commands and paths that would otherwise be wrong, leave their reasoning
-alone, and add a short new ADR recording the rename.
-
-**Blocker.** None technically. The GitHub rename itself is André's action
-(web UI or `gh repo rename reflown`).
-
-**Acceptance.** `git grep -i orbital` returns only legitimate uses (orbital
-mechanics, "orbital elements", historical ADR text, the CHANGELOG entry
-about the rename). In a fresh venv,
-`pip install "reflown[viz] @ git+https://github.com/andremotz/reflown"`
-works with and without a Rust toolchain, and `reflown list` and
-`reflown verify chandrayaan2` run. Full suite, Rust parity tests and
-`mkdocs build --strict` green in CI. Docs site and demo live under
-`andremotz.github.io/reflown/`. Afterwards report the new public URLs, the
-commit and the real installation paths back to the marketing project — it
-treats `reflown` as "not yet true" and will not use the name in any post
-until then.
-
 ### WI-027: Pre-release validation
 
 **Why / what.** Before v0.1.0 is tagged, verify the things a first-time user
@@ -108,7 +82,32 @@ GitHub release asset or the project's own PyPI package. Until one of those
 exists, the honest answer to "how many downloads" is that it is not
 measurable.
 
-**Blocker.** WI-026 (validate the renamed artefacts, not the old ones).
+**Blocker.** None. WI-026 is done, so the artefacts to validate are the
+renamed ones.
+
+**Partly done on 2026-12-17**, against `master` at `0d2e521`. Two fresh
+virtual environments installed the exact command the landing page gives,
+`pip install "reflown[viz] @ git+https://github.com/andremotz/reflown"`:
+
+* With a Rust toolchain the kernel builds and imports, and all three
+  missions verify with exit 0.
+* With `cargo` removed from `PATH` the kernel is correctly absent -- no
+  "Rust-accelerated" line -- the install still succeeds, and all three
+  missions verify with exit 0 and identical numbers: Chandrayaan-2 544.9 km
+  after 3.00 days, Chandrayaan-3 82.4 km after 0.75 days, Artemis II its
+  three milestones recorded as historical targets.
+
+**Still open.** Two metadata findings from the same run, both to be settled
+before a tag:
+
+* `CITATION.cff` declares `version: 0.1.0` and `date-released: 2026-12-16`,
+  and `CHANGELOG.md` carries a dated `[0.1.0]` section, but no tag and no
+  release exist. As written, the metadata claims a release that has not
+  happened -- exactly the kind of claim this project does not make.
+* `pyproject.toml` sets `license-files` but no SPDX `license` expression, so
+  the built distribution carries no machine-readable licence. The repository
+  itself ships GPL-3.0 (`LICENSE`, and `license: GPL-3.0` in
+  `CITATION.cff`); whether that stays is André's open decision.
 
 **Acceptance.** A documented checklist run whose output is recorded, all
 three missions verifying with exit 0 from a fresh install, and the version
@@ -132,8 +131,8 @@ An installation-free in-browser *simulation* with an adjustable parameter is
 a separate, later evaluation — not this item, and never to be conflated with
 the replay.
 
-**Blocker.** WI-026 for the new Pages sub-path; otherwise the link tests
-have to be rewritten twice.
+**Blocker.** None. The new Pages sub-path `andremotz.github.io/reflown/`
+is live, so the link tests can be written against it directly.
 
 **Acceptance.** Deep links resolve to the named mission and event, an
 invalid id degrades gracefully instead of breaking the page, the page is

@@ -7,3 +7,11 @@
 
 # WI-013: translate the project to English (pure translation, no behaviour change)
 8cca4d36b4be9bd531f2c54fc44cd7b2b0089f00
+
+# WI-026: rename the Python package and CLI from orbital to reflown
+# (identifier rename only, 195 lines changed in each direction)
+d687c19da254c12b218b66d395fcca68d9016ad3
+
+# WI-026: rename the Rust crate to reflown_rust_kernel
+# (identifier rename only, 24 lines changed in each direction)
+8068944dd00e8d7eeff82cbd4739b0cba2afdeb6
