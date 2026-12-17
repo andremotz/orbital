@@ -110,20 +110,20 @@ jobs:
           PYO3_PYTHON: ${{ steps.python.outputs.python-path }}
         run: ./build_rust_kernel.sh
 
-      # ORBITAL_REQUIRE_RUST turns the skip of the parity tests into a
+      # REFLOWN_REQUIRE_RUST turns the skip of the parity tests into a
       # failure, so a kernel that does not build or import cannot pass.
       - name: Unit tests, parity tests required
         env:
-          ORBITAL_REQUIRE_RUST: "1"
+          REFLOWN_REQUIRE_RUST: "1"
         run: python -m unittest discover tests
 
       - name: Mission verification
         run: |
           failed=0
-          for path in src/orbital/scenarios/*.json; do
+          for path in src/reflown/scenarios/*.json; do
             scenario="$(basename "$path" .json)"
             echo "::group::$scenario"
-            orbital verify "$scenario" || failed=1
+            reflown verify "$scenario" || failed=1
             echo "::endgroup::"
           done
           exit "$failed"

@@ -1,6 +1,6 @@
-# orbital
+# reflown
 
-[![CI](https://github.com/andremotz/orbital/actions/workflows/ci.yml/badge.svg)](https://github.com/andremotz/orbital/actions/workflows/ci.yml)
+[![CI](https://github.com/andremotz/reflown/actions/workflows/ci.yml/badge.svg)](https://github.com/andremotz/reflown/actions/workflows/ci.yml)
 
 **An N-body simulator that flies real lunar missions — Chandrayaan-2,
 Chandrayaan-3 and Artemis II — against JPL Horizons ground truth, and
@@ -24,20 +24,20 @@ flew, from JPL Horizons.
 - Every number above is checked on every CI run. Milestones the model cannot
   reach yet are labelled `aspirational` in the scenario files, not hidden.
 
-**[▶ Replay demo in the browser](https://andremotz.github.io/orbital/demo/)** ·
-**[Documentation](https://andremotz.github.io/orbital/)**
+**[▶ Replay demo in the browser](https://andremotz.github.io/reflown/demo/)** ·
+**[Documentation](https://andremotz.github.io/reflown/)**
 
 ## Quickstart
 
 ```bash
-pip install "orbital[viz] @ git+https://github.com/andremotz/orbital"
+pip install "reflown[viz] @ git+https://github.com/andremotz/reflown"
 ```
 
 ```python
-import orbital
+import reflown
 
-scenario = orbital.load_scenario("chandrayaan2")
-results, collision = orbital.verify(scenario)
+scenario = reflown.load_scenario("chandrayaan2")
+results, collision = reflown.verify(scenario)
 for result in results:
     print(result.milestone.name, "ok" if result.within_tolerance else "missed")
 ```
@@ -45,9 +45,9 @@ for result in results:
 Or on the command line:
 
 ```bash
-orbital verify chandrayaan2   # milestone and tracking report against JPL Horizons
-orbital run artemis2          # watch it fly (matplotlib)
-orbital list                  # what ships with the package
+reflown verify chandrayaan2   # milestone and tracking report against JPL Horizons
+reflown run artemis2          # watch it fly (matplotlib)
+reflown list                  # what ships with the package
 ```
 
 Only numpy is required; `viz` adds matplotlib for the viewer and figures,
@@ -64,7 +64,7 @@ you get the identical pure-Python path (see
 - Standard gravitational parameters (GM) instead of G × mass, and Earth's
   J2 oblateness.
 - Missions as JSON scenarios with sources and known limitations recorded
-  next to the values (`src/orbital/scenarios/`).
+  next to the values (`src/reflown/scenarios/`).
 - Real initial states and flown trajectories from JPL Horizons, cached in
   the repository so everything runs offline.
 - An optional Rust kernel (PyO3) for the RK4 step, held to the Python
@@ -81,7 +81,7 @@ The design decisions behind all of this are written down in
 
 ## How well does it actually work?
 
-`orbital verify chandrayaan2` compares a run against the real Chandrayaan-2
+`reflown verify chandrayaan2` compares a run against the real Chandrayaan-2
 trajectory from JPL Horizons. Starting from real initial states, the purely
 ballistic phase tracks reality to **545 km after three days**. That number
 is the model's own accuracy, uncontaminated by guidance: no engine has
@@ -122,7 +122,7 @@ duration. Either one alone leaves the apogee 140,000 km short.
 ## Chandrayaan-3
 
 The third mission needed no code: a scenario file and the Horizons caches
-`orbital fetch` wrote for it. ISRO flew the same shape of profile as
+`reflown fetch` wrote for it. ISRO flew the same shape of profile as
 Chandrayaan-2 — orbit raisings at perigee, trans-lunar injection on 31 July
 2023, lunar orbit insertion on 5 August — and the burn detection reads that
 profile off the lander ephemeris (`-158`), down to a 4.7 m/s burn near apogee
@@ -172,7 +172,7 @@ the speed the craft already has, so a Δv that misses perigee is worth much
 less; and a burn that falls short shortens the period, which walks the next
 perigee pass out of its window.
 
-`orbital target chandrayaan2` searches for the trans-lunar injection target
+`reflown target chandrayaan2` searches for the trans-lunar injection target
 that brings the probe closest to the Moon. It has to be searched rather
 than copied: a burn of finite duration falls short of the impulsive
 calculation, so the target that works (479,873 km) sits above the apogee
@@ -196,13 +196,13 @@ pip install -e ".[dev]"                  # numpy, matplotlib, scipy, ruff
 ```bash
 python -m unittest discover tests        # full test suite
 ruff check . && ruff format --check .    # lint and formatting, as CI runs them
-orbital list                             # the bundled scenarios
-orbital verify chandrayaan2              # mission verification report (no argument: all)
-orbital run chandrayaan2                 # matplotlib viewer (--backend auto|python|rust)
-orbital target chandrayaan2              # search the TLI target (needs scipy; --apply writes it)
-orbital detect-burns chandrayaan2        # derive a mission's burns from Horizons (online)
-orbital fetch chandrayaan2 --compare     # re-fetch the Horizons caches and report the difference (online)
-orbital bench                            # Python-vs-Rust timing
+reflown list                             # the bundled scenarios
+reflown verify chandrayaan2              # mission verification report (no argument: all)
+reflown run chandrayaan2                 # matplotlib viewer (--backend auto|python|rust)
+reflown target chandrayaan2              # search the TLI target (needs scipy; --apply writes it)
+reflown detect-burns chandrayaan2        # derive a mission's burns from Horizons (online)
+reflown fetch chandrayaan2 --compare     # re-fetch the Horizons caches and report the difference (online)
+reflown bench                            # Python-vs-Rust timing
 ./build_rust_kernel.sh                   # optional: (re)build the Rust kernel and verify the import
 python tools/make_figures.py             # regenerate docs/figures/
 python tools/make_animations.py          # regenerate docs/animations/ (needs ffmpeg)

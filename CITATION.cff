@@ -1,11 +1,11 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "orbital: an N-body simulator that flies real lunar missions against JPL Horizons ground truth"
+title: "reflown: an N-body simulator that flies real lunar missions against JPL Horizons ground truth"
 type: software
 authors:
   - family-names: Motz
     given-names: "André"
-repository-code: "https://github.com/andremotz/orbital"
+repository-code: "https://github.com/andremotz/reflown"
 license: GPL-3.0
 version: 0.1.0
 date-released: 2026-12-16

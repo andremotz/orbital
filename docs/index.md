@@ -1,4 +1,4 @@
-# orbital
+# reflown
 
 **An N-body simulator that flies real lunar missions — Chandrayaan-2,
 Chandrayaan-3 and Artemis II — against JPL Horizons ground truth, and
@@ -19,7 +19,7 @@ reports honestly how close it gets.**
 - Every number is checked in CI; what the model cannot do is labelled
   `aspirational`, not hidden.
 
-**[▶ Watch the replay demo](https://andremotz.github.io/orbital/demo/)** —
+**[▶ Watch the replay demo](https://andremotz.github.io/reflown/demo/)** —
 Chandrayaan-2 and Artemis II against the Horizons ground truth, in the
 browser. It replays a recorded simulation run; nothing is simulated
 client-side.
@@ -27,24 +27,24 @@ client-side.
 ## Quickstart
 
 ```bash
-pip install "orbital[viz] @ git+https://github.com/andremotz/orbital"
+pip install "reflown[viz] @ git+https://github.com/andremotz/reflown"
 ```
 
 ```python
-import orbital
+import reflown
 
-scenario = orbital.load_scenario("chandrayaan2")
-results, collision = orbital.verify(scenario)
+scenario = reflown.load_scenario("chandrayaan2")
+results, collision = reflown.verify(scenario)
 for result in results:
     print(result.milestone.name, "ok" if result.within_tolerance else "missed")
 ```
 
 ```bash
-orbital verify chandrayaan2   # milestone and tracking report against JPL Horizons
-orbital run artemis2          # watch it fly (matplotlib)
+reflown verify chandrayaan2   # milestone and tracking report against JPL Horizons
+reflown run artemis2          # watch it fly (matplotlib)
 ```
 
-The [README](https://github.com/andremotz/orbital#readme) walks through the
+The [README](https://github.com/andremotz/reflown#readme) walks through the
 results; this site holds the project's written design:
 
 ## How this project is documented
